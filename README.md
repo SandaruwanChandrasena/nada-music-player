@@ -1,17 +1,66 @@
-# musicplayer
+# Nada (නාද) — Offline Music Player
 
-A new Flutter project.
+A free, ad-free, offline music player for Android, built with Flutter.
 
-## Getting Started
+"Nada" (නාද) means "sound" in Sinhala.
 
-This project is a starting point for a Flutter application.
+> 🚧 Work in progress — built stage by stage.
 
-A few resources to get you started if this is your first Flutter project:
+---
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Features
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+### MVP (v1.0)
+- [ ] Show all songs on the phone
+- [ ] Player: play, pause, next, previous, seek bar
+- [ ] Shuffle and repeat
+- [ ] Mini player
+- [ ] Background play + notification controls
+- [ ] Play only the folders you choose
+- [ ] Sleep timer (15 / 30 / 45 / 60 min)
+
+### v1.1
+- [ ] Choose which audio formats to show
+- [ ] Folder view
+- [ ] Play the sound of short videos
+- [ ] Sinhala + English
+- [ ] Search, Favorites, Recently played, Queue
+- [ ] Custom cover photo for any song
+
+### v1.2
+- [ ] Lyrics (.lrc files)
+- [ ] Animations
+
+---
+
+## Tech stack
+
+| Part | Tool |
+|---|---|
+| Framework | Flutter |
+| State management | Bloc (`flutter_bloc`) |
+| Architecture | Light Clean Architecture (data / domain / presentation) |
+| Audio | `just_audio` + `audio_service` |
+| Finding songs | Own Kotlin code (Android MediaStore) |
+| Settings | `shared_preferences` |
+
+- Min Android: 7.0 (API 24)
+- Target Android: 16 (API 36)
+- No internet permission. Nothing leaves your phone.
+
+---
+
+## Run it
+
+```bash
+flutter pub get
+flutter run
+```
+
+---
+
+## Author
+
+**Sandaruwan Chandrasena**
+- YouTube: [@SandaruwanChandrasena-98](https://youtube.com/@SandaruwanChandrasena-98)
+- LinkedIn: [sandaruwanchandrasena](https://linkedin.com/in/sandaruwanchandrasena)

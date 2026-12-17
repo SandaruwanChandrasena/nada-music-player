@@ -1,5 +1,56 @@
 package com.sandaruwan.musicplayer
 
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
-class MainActivity : FlutterActivity()
+/**
+ * The bridge between Flutter (Dart) and Kotlin.
+ *
+ * Dart calls the method "getSongs" on the channel below.
+ * Kotlin reads the songs and sends the list back.
+ */
+class MainActivity : FlutterActivity() {
+
+    // This name must be the same in Dart (Part 1D).
+    private val channelName = "com.sandaruwan.musicplayer/media_store"
+
+    // Reading songs can be slow. We do it off the main thread
+    // so the screen does not freeze.
+    private val executor: ExecutorService = Executors.newSingleThreadExecutor()
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+
+        val reader = MediaStoreReader(applicationContext)
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "getSongs" -> executor.execute {
+                        try {
+                            val songs = reader.getSongs()
+                            runOnUiThread { result.success(songs) }
+                        } catch (e: SecurityException) {
+                            runOnUiThread {
+                                result.error("PERMISSION_DENIED", e.message, null)
+                            }
+                        } catch (e: Exception) {
+                            runOnUiThread {
+                                result.error("READ_FAILED", e.message, null)
+                            }
+                        }
+                    }
+
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    override fun onDestroy() {
+        executor.shutdown()
+        super.onDestroy()
+    }
+}

@@ -7,6 +7,7 @@ import '../bloc/library_bloc.dart';
 import '../bloc/library_event.dart';
 import '../bloc/library_state.dart';
 import '../../../player/presentation/bloc/player_bloc.dart';
+import '../../../player/presentation/screens/now_playing_screen.dart';
 
 // All songs on the phone, in a plain list.
 class SongListScreen extends StatelessWidget {
@@ -104,7 +105,13 @@ class _SongTile extends StatelessWidget {
           bloc.state.currentSong?.id == song.id && bloc.state.isPlaying,
     );
     return InkWell(
-      onTap: () => context.read<PlayerBloc>().add(PlayerSongSelected(song)),
+      onTap: () {
+        // Play the song (if it is new) and open the Now Playing screen.
+        context.read<PlayerBloc>().add(PlayerSongSelected(song));
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const NowPlayingScreen()),
+        );
+      },
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
         child: Row(

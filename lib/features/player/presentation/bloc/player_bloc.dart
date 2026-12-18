@@ -14,7 +14,8 @@ sealed class PlayerEvent extends Equatable {
   List<Object?> get props => [];
 }
 
-// Tap a new song = play it. Tap the song that is current = pause or resume.
+// A song was tapped in the list. New song = load and play it.
+// The song that is already current = do nothing.
 class PlayerSongSelected extends PlayerEvent {
   const PlayerSongSelected(this.song);
 
@@ -22,6 +23,11 @@ class PlayerSongSelected extends PlayerEvent {
 
   @override
   List<Object?> get props => [song];
+}
+
+// The play / pause button was pressed on the Now Playing screen.
+class PlayerPlayPauseToggled extends PlayerEvent {
+  const PlayerPlayPauseToggled();
 }
 
 // The Bloc sends this to itself when the audio player starts or stops.
@@ -51,6 +57,7 @@ class PlayerState extends Equatable {
 class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
   PlayerBloc() : super(const PlayerState()) {
     on<PlayerSongSelected>(_onSongSelected);
+    on<PlayerPlayPauseToggled>(_onPlayPauseToggled);
     on<_PlayerPlayingChanged>(_onPlayingChanged);
 
     // The audio player tells us when it plays, pauses or finishes.
@@ -73,15 +80,8 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
     PlayerSongSelected event,
     Emitter<PlayerState> emit,
   ) async {
-    // Same song: pause or resume.
-    if (event.song.id == state.currentSong?.id) {
-      if (_player.playing) {
-        _player.pause();
-      } else {
-        _player.play();
-      }
-      return;
-    }
+    // Same song: nothing to do.
+    if (event.song.id == state.currentSong?.id) return;
 
     // New song: load it and play.
     emit(PlayerState(currentSong: event.song));
@@ -92,6 +92,18 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
     } catch (_) {
       // Song could not play. Nothing is playing now.
       emit(const PlayerState());
+    }
+  }
+
+  void _onPlayPauseToggled(
+    PlayerPlayPauseToggled event,
+    Emitter<PlayerState> emit,
+  ) {
+    if (state.currentSong == null) return;
+    if (_player.playing) {
+      _player.pause();
+    } else {
+      _player.play();
     }
   }
 

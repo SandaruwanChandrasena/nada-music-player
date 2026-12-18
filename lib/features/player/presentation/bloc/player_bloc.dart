@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -61,6 +62,19 @@ class PlayerShuffleToggled extends PlayerEvent {
 // The repeat button was pressed. It goes: off, then all, then one, then off.
 class PlayerRepeatToggled extends PlayerEvent {
   const PlayerRepeatToggled();
+}
+
+// Home buttons. Start playing a whole list from the beginning.
+// shuffle = false: "Play all" (list order, first song first).
+// shuffle = true: "Shuffle" (random song first, random order, shuffle turns on).
+class PlayerQueueStarted extends PlayerEvent {
+  const PlayerQueueStarted(this.songs, {this.shuffle = false});
+
+  final List<Song> songs;
+  final bool shuffle;
+
+  @override
+  List<Object?> get props => [songs, shuffle];
 }
 
 // The Bloc sends this to itself when the audio player starts or stops.
@@ -161,6 +175,7 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
     on<PlayerSeekRequested>(_onSeekRequested);
     on<PlayerNextRequested>(_onNextRequested);
     on<PlayerShuffleToggled>(_onShuffleToggled);
+    on<PlayerQueueStarted>(_onQueueStarted);
     on<PlayerRepeatToggled>(_onRepeatToggled);
     on<PlayerPreviousRequested>(_onPreviousRequested);
     on<_PlayerPlayingChanged>(_onPlayingChanged);
@@ -208,6 +223,23 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
     final playQueue =
         state.isShuffleOn ? _shuffled(queue, event.song) : queue;
     await _loadAndPlay(event.song, playQueue, emit);
+  }
+
+  // "Play all" or "Shuffle" from Home. Always starts, even if the song is
+  // already the current one.
+  Future<void> _onQueueStarted(
+    PlayerQueueStarted event,
+    Emitter<PlayerState> emit,
+  ) async {
+    if (event.songs.isEmpty) return;
+    _originalQueue = event.songs;
+    emit(state.copyWith(isShuffleOn: event.shuffle));
+
+    final first = event.shuffle
+        ? event.songs[Random().nextInt(event.songs.length)]
+        : event.songs.first;
+    final queue = event.shuffle ? _shuffled(event.songs, first) : event.songs;
+    await _loadAndPlay(first, queue, emit);
   }
 
   // Loads one song, then plays it. Used for a tap and for "next song".

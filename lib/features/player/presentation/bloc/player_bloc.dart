@@ -53,6 +53,11 @@ class PlayerPreviousRequested extends PlayerEvent {
   const PlayerPreviousRequested();
 }
 
+// The shuffle button was pressed. On = random order. Off = list order.
+class PlayerShuffleToggled extends PlayerEvent {
+  const PlayerShuffleToggled();
+}
+
 // The Bloc sends this to itself when the audio player starts or stops.
 class _PlayerPlayingChanged extends PlayerEvent {
   const _PlayerPlayingChanged(this.isPlaying);
@@ -80,13 +85,15 @@ class _PlayerSongFinished extends PlayerEvent {
 
 // STATE = what the screen should show.
 // currentSong = the song we are on (playing or paused).
-// queue = the songs that play one after another.
+// queue = the songs that play one after another (random order if shuffle is on).
+// isShuffleOn = true when shuffle is on.
 // isPlaying = true when sound is on, false when paused or finished.
 // position = how far into the song we are. duration = how long the song is.
 class PlayerState extends Equatable {
   const PlayerState({
     this.currentSong,
     this.queue = const [],
+    this.isShuffleOn = false,
     this.isPlaying = false,
     this.position = Duration.zero,
     this.duration = Duration.zero,
@@ -94,6 +101,7 @@ class PlayerState extends Equatable {
 
   final Song? currentSong;
   final List<Song> queue;
+  final bool isShuffleOn;
   final bool isPlaying;
   final Duration position;
   final Duration duration;
@@ -108,13 +116,16 @@ class PlayerState extends Equatable {
 
   // Same state, with some values changed.
   PlayerState copyWith({
+    List<Song>? queue,
+    bool? isShuffleOn,
     bool? isPlaying,
     Duration? position,
     Duration? duration,
   }) {
     return PlayerState(
       currentSong: currentSong,
-      queue: queue,
+      queue: queue ?? this.queue,
+      isShuffleOn: isShuffleOn ?? this.isShuffleOn,
       isPlaying: isPlaying ?? this.isPlaying,
       position: position ?? this.position,
       duration: duration ?? this.duration,
@@ -123,7 +134,7 @@ class PlayerState extends Equatable {
 
   @override
   List<Object?> get props =>
-      [currentSong, queue, isPlaying, position, duration];
+      [currentSong, queue, isShuffleOn, isPlaying, position, duration];
 }
 
 // BLOC = gets events, controls the audio player, sends a new state.
@@ -133,6 +144,7 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
     on<PlayerPlayPauseToggled>(_onPlayPauseToggled);
     on<PlayerSeekRequested>(_onSeekRequested);
     on<PlayerNextRequested>(_onNextRequested);
+    on<PlayerShuffleToggled>(_onShuffleToggled);
     on<PlayerPreviousRequested>(_onPreviousRequested);
     on<_PlayerPlayingChanged>(_onPlayingChanged);
     on<_PlayerPositionChanged>(_onPositionChanged);
@@ -162,6 +174,9 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
   late final StreamSubscription<Duration> _positionSubscription;
   bool _endHandled = false;
 
+  // The list in its normal order. Shuffle off brings this order back.
+  List<Song> _originalQueue = const [];
+
   Future<void> _onSongSelected(
     PlayerSongSelected event,
     Emitter<PlayerState> emit,
@@ -171,7 +186,11 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
 
     // No list given: the queue is just this song.
     final queue = event.queue.isEmpty ? [event.song] : event.queue;
-    await _loadAndPlay(event.song, queue, emit);
+    _originalQueue = queue;
+    // Shuffle is on: the tapped song plays first, the rest in random order.
+    final playQueue =
+        state.isShuffleOn ? _shuffled(queue, event.song) : queue;
+    await _loadAndPlay(event.song, playQueue, emit);
   }
 
   // Loads one song, then plays it. Used for a tap and for "next song".
@@ -183,6 +202,7 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
     emit(PlayerState(
       currentSong: song,
       queue: queue,
+      isShuffleOn: state.isShuffleOn,
       duration: song.duration,
     ));
     try {
@@ -198,9 +218,28 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
     } catch (_) {
       // Song could not play. Nothing is playing now.
       if (state.currentSong?.id == song.id) {
-        emit(const PlayerState());
+        emit(PlayerState(isShuffleOn: state.isShuffleOn));
       }
     }
+  }
+
+  // A random order. The current song stays first.
+  List<Song> _shuffled(List<Song> songs, Song first) {
+    final rest = songs.where((s) => s.id != first.id).toList()..shuffle();
+    return [first, ...rest];
+  }
+
+  void _onShuffleToggled(
+    PlayerShuffleToggled event,
+    Emitter<PlayerState> emit,
+  ) {
+    final current = state.currentSong;
+    if (current == null) return;
+    final turnOn = !state.isShuffleOn;
+    emit(state.copyWith(
+      isShuffleOn: turnOn,
+      queue: turnOn ? _shuffled(_originalQueue, current) : _originalQueue,
+    ));
   }
 
   // A song ended. Play the next one in the queue.

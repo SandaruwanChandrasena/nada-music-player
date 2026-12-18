@@ -105,21 +105,30 @@ class NowPlayingScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 16),
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
+                            // Shuffle: teal when on, grey when off.
                             IconButton(
-                              iconSize: 40,
+                              iconSize: 28,
+                              color: state.isShuffleOn
+                                  ? AppColors.primary
+                                  : AppColors.textSecondary,
+                              icon: const Icon(Icons.shuffle_rounded),
+                              onPressed: () => context
+                                  .read<PlayerBloc>()
+                                  .add(const PlayerShuffleToggled()),
+                            ),
+                            IconButton(
+                              iconSize: 32,
                               color: AppColors.textPrimary,
                               icon: const Icon(Icons.skip_previous_rounded),
                               onPressed: () => context
                                   .read<PlayerBloc>()
                                   .add(const PlayerPreviousRequested()),
                             ),
-                            const SizedBox(width: 16),
                             _PlayPauseButton(isPlaying: state.isPlaying),
-                            const SizedBox(width: 16),
                             IconButton(
-                              iconSize: 40,
+                              iconSize: 32,
                               color: AppColors.textPrimary,
                               disabledColor: AppColors.textMuted,
                               icon: const Icon(Icons.skip_next_rounded),
@@ -130,6 +139,8 @@ class NowPlayingScreen extends StatelessWidget {
                                       .add(const PlayerNextRequested())
                                   : null,
                             ),
+                            // Empty space. The repeat button comes here in 3D.
+                            const SizedBox(width: 48),
                           ],
                         ),
                         const SizedBox(height: 40),

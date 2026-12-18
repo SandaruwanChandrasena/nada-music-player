@@ -7,11 +7,15 @@ import 'features/library/data/repositories/song_repository_impl.dart';
 import 'features/library/domain/repositories/song_repository.dart';
 import 'features/library/presentation/bloc/library_bloc.dart';
 import 'features/permission/presentation/permission_gate.dart';
+import 'features/player/data/nada_audio_handler.dart';
 import 'features/shell/main_shell.dart';
 import 'features/player/presentation/bloc/player_bloc.dart';
 
 class NadaApp extends StatelessWidget {
-  const NadaApp({super.key});
+  const NadaApp({super.key, required this.audioHandler});
+
+  // Made in main.dart before the app starts.
+  final NadaAudioHandler audioHandler;
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +28,7 @@ class NadaApp extends StatelessWidget {
             create: (context) => LibraryBloc(context.read<SongRepository>()),
           ),
           // Plays the music. Lives as long as the app.
-          BlocProvider<PlayerBloc>(create: (_) => PlayerBloc()),
+          BlocProvider<PlayerBloc>(create: (_) => PlayerBloc(audioHandler)),
         ],
         child: MaterialApp(
           title: 'Nada',

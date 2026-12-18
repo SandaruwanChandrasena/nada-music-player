@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:audio_service/audio_service.dart' show MediaItem;
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:just_audio/just_audio.dart' hide PlayerState;
 
 import '../../../library/domain/entities/song.dart';
+import '../../data/nada_audio_handler.dart';
 
 // EVENT = something the user did. Here: "tap this song".
 sealed class PlayerEvent extends Equatable {
@@ -169,7 +171,7 @@ class PlayerState extends Equatable {
 
 // BLOC = gets events, controls the audio player, sends a new state.
 class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
-  PlayerBloc() : super(const PlayerState()) {
+  PlayerBloc(this._handler) : super(const PlayerState()) {
     on<PlayerSongSelected>(_onSongSelected);
     on<PlayerPlayPauseToggled>(_onPlayPauseToggled);
     on<PlayerSeekRequested>(_onSeekRequested);
@@ -201,7 +203,9 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
     );
   }
 
-  final AudioPlayer _player = AudioPlayer();
+  // The audio handler owns the player. It also shows the notification.
+  final NadaAudioHandler _handler;
+  AudioPlayer get _player => _handler.player;
   late final StreamSubscription<dynamic> _subscription;
   late final StreamSubscription<Duration> _positionSubscription;
   bool _endHandled = false;
@@ -253,6 +257,14 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
       queue: queue,
       isShuffleOn: state.isShuffleOn,
       repeatMode: state.repeatMode,
+      duration: song.duration,
+    ));
+    // Tell the notification which song this is.
+    _handler.mediaItem.add(MediaItem(
+      id: song.uri,
+      title: song.title,
+      artist: song.artist,
+      album: song.album,
       duration: song.duration,
     ));
     try {
@@ -417,7 +429,6 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
   Future<void> close() {
     _subscription.cancel();
     _positionSubscription.cancel();
-    _player.dispose();
     return super.close();
   }
 }

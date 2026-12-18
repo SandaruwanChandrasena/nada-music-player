@@ -95,9 +95,13 @@ class _SongTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Is this the song that is playing now?
-    final isPlaying = context.select(
+    // Is this the current song (playing or paused)? Is sound on?
+    final isCurrent = context.select(
       (PlayerBloc bloc) => bloc.state.currentSong?.id == song.id,
+    );
+    final isPlaying = context.select(
+      (PlayerBloc bloc) =>
+          bloc.state.currentSong?.id == song.id && bloc.state.isPlaying,
     );
     return InkWell(
       onTap: () => context.read<PlayerBloc>().add(PlayerSongSelected(song)),
@@ -112,8 +116,12 @@ class _SongTile extends StatelessWidget {
                 color: AppColors.card,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(
-                Icons.music_note_rounded,
+              child: Icon(
+                !isCurrent
+                    ? Icons.music_note_rounded
+                    : (isPlaying
+                        ? Icons.volume_up_rounded
+                        : Icons.pause_rounded),
                 color: AppColors.primary,
               ),
             ),
@@ -128,7 +136,7 @@ class _SongTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontWeight: FontWeight.w500,
-                      color: isPlaying
+                      color: isCurrent
                           ? AppColors.primary
                           : AppColors.textPrimary,
                     ),

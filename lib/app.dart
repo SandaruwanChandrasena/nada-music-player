@@ -1,27 +1,35 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'features/library/data/datasources/media_store_datasource.dart';
-import 'features/library/data/models/song_model.dart';
+import 'features/library/data/repositories/song_repository_impl.dart';
+import 'features/library/domain/entities/song.dart';
+import 'features/library/domain/repositories/song_repository.dart';
 
 class NadaApp extends StatelessWidget {
   const NadaApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Nada',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.dark,
-      themeMode: ThemeMode.dark,
-      home: const _TestHome(),
+    // RepositoryProvider: makes ONE repository and shares it with all screens.
+    // The type is SongRepository (the interface), not the Impl.
+    return RepositoryProvider<SongRepository>(
+      create: (_) => SongRepositoryImpl(MediaStoreDatasource()),
+      child: MaterialApp(
+        title: 'Nada',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.dark,
+        themeMode: ThemeMode.dark,
+        home: const _TestHome(),
+      ),
     );
   }
 }
 
-// Temporary screen. Only to test the Kotlin bridge. Replaced later.
+// Temporary screen. Only to test the repository. Replaced later.
 class _TestHome extends StatefulWidget {
   const _TestHome();
 
@@ -30,12 +38,17 @@ class _TestHome extends StatefulWidget {
 }
 
 class _TestHomeState extends State<_TestHome> {
-  final _datasource = MediaStoreDatasource();
-  late Future<List<SongModel>> _songs = _datasource.getSongs();
+  late Future<List<Song>> _songs;
+
+  @override
+  void initState() {
+    super.initState();
+    _songs = context.read<SongRepository>().getSongs();
+  }
 
   void _reload() {
     setState(() {
-      _songs = _datasource.getSongs();
+      _songs = context.read<SongRepository>().getSongs();
     });
   }
 
@@ -45,7 +58,7 @@ class _TestHomeState extends State<_TestHome> {
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: FutureBuilder<List<SongModel>>(
+          child: FutureBuilder<List<Song>>(
             future: _songs,
             builder: (context, snapshot) {
               if (snapshot.connectionState != ConnectionState.done) {
@@ -79,7 +92,7 @@ class _TestHomeState extends State<_TestHome> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Nada - Part 1D',
+          'Nada - Part 1E',
           style: TextStyle(fontSize: 14, color: AppColors.textMuted),
         ),
         const SizedBox(height: 16),

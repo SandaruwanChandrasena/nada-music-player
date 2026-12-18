@@ -42,6 +42,17 @@ class PlayerSeekRequested extends PlayerEvent {
   List<Object?> get props => [position];
 }
 
+// The next button was pressed. Play the next song in the queue.
+class PlayerNextRequested extends PlayerEvent {
+  const PlayerNextRequested();
+}
+
+// The previous button was pressed.
+// After 3 seconds of play: start this song again. Before that: go back one song.
+class PlayerPreviousRequested extends PlayerEvent {
+  const PlayerPreviousRequested();
+}
+
 // The Bloc sends this to itself when the audio player starts or stops.
 class _PlayerPlayingChanged extends PlayerEvent {
   const _PlayerPlayingChanged(this.isPlaying);
@@ -87,6 +98,14 @@ class PlayerState extends Equatable {
   final Duration position;
   final Duration duration;
 
+  // Is there a song after this one in the queue?
+  bool get hasNext {
+    final current = currentSong;
+    if (current == null) return false;
+    final index = queue.indexWhere((s) => s.id == current.id);
+    return index != -1 && index + 1 < queue.length;
+  }
+
   // Same state, with some values changed.
   PlayerState copyWith({
     bool? isPlaying,
@@ -113,6 +132,8 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
     on<PlayerSongSelected>(_onSongSelected);
     on<PlayerPlayPauseToggled>(_onPlayPauseToggled);
     on<PlayerSeekRequested>(_onSeekRequested);
+    on<PlayerNextRequested>(_onNextRequested);
+    on<PlayerPreviousRequested>(_onPreviousRequested);
     on<_PlayerPlayingChanged>(_onPlayingChanged);
     on<_PlayerPositionChanged>(_onPositionChanged);
     on<_PlayerSongFinished>(_onSongFinished);
@@ -199,6 +220,42 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
       _player.pause();
       _player.seek(Duration.zero);
     }
+  }
+
+  // The song at this place in the queue: +1 = next, -1 = previous.
+  // Returns null when there is none.
+  Song? _songAt(int offset) {
+    final current = state.currentSong;
+    if (current == null) return null;
+    final index = state.queue.indexWhere((s) => s.id == current.id);
+    final target = index + offset;
+    if (index == -1 || target < 0 || target >= state.queue.length) return null;
+    return state.queue[target];
+  }
+
+  Future<void> _onNextRequested(
+    PlayerNextRequested event,
+    Emitter<PlayerState> emit,
+  ) async {
+    final next = _songAt(1);
+    if (next == null) return;
+    await _loadAndPlay(next, state.queue, emit);
+  }
+
+  Future<void> _onPreviousRequested(
+    PlayerPreviousRequested event,
+    Emitter<PlayerState> emit,
+  ) async {
+    if (state.currentSong == null) return;
+    final previous = _songAt(-1);
+    final playedLong = state.position > const Duration(seconds: 3);
+    if (previous == null || playedLong) {
+      // Start this song again.
+      _player.seek(Duration.zero);
+      emit(state.copyWith(position: Duration.zero));
+      return;
+    }
+    await _loadAndPlay(previous, state.queue, emit);
   }
 
   void _onPlayPauseToggled(

@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../bloc/player_bloc.dart';
 
-// Big player screen: cover, title, artist, play / pause button.
+// Big player screen: cover, title, artist, seek bar, previous / play / next.
 class NowPlayingScreen extends StatelessWidget {
   const NowPlayingScreen({super.key});
 
@@ -104,7 +104,34 @@ class NowPlayingScreen extends StatelessWidget {
                           duration: state.duration,
                         ),
                         const SizedBox(height: 16),
-                        _PlayPauseButton(isPlaying: state.isPlaying),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            IconButton(
+                              iconSize: 40,
+                              color: AppColors.textPrimary,
+                              icon: const Icon(Icons.skip_previous_rounded),
+                              onPressed: () => context
+                                  .read<PlayerBloc>()
+                                  .add(const PlayerPreviousRequested()),
+                            ),
+                            const SizedBox(width: 16),
+                            _PlayPauseButton(isPlaying: state.isPlaying),
+                            const SizedBox(width: 16),
+                            IconButton(
+                              iconSize: 40,
+                              color: AppColors.textPrimary,
+                              disabledColor: AppColors.textMuted,
+                              icon: const Icon(Icons.skip_next_rounded),
+                              // Grey and off on the last song.
+                              onPressed: state.hasNext
+                                  ? () => context
+                                      .read<PlayerBloc>()
+                                      .add(const PlayerNextRequested())
+                                  : null,
+                            ),
+                          ],
+                        ),
                         const SizedBox(height: 40),
                       ],
                     ),

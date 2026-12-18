@@ -12,7 +12,7 @@ class AppTheme {
   static ThemeData get dark {
     const scheme = ColorScheme.dark(
       primary: AppColors.primary,
-      onPrimary: AppColors.background, // dark text on orange
+      onPrimary: AppColors.background, // dark text on teal
       secondary: AppColors.glow,
       onSecondary: AppColors.background,
       surface: AppColors.surface,

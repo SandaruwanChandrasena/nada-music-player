@@ -14,6 +14,8 @@ Future<void> main() async {
       androidNotificationChannelId: 'com.sandaruwan.musicplayer.channel.audio',
       androidNotificationChannelName: 'Nada playback',
       androidNotificationOngoing: true,
+      // Small Nada icon (white clef) in res/drawable.
+      androidNotificationIcon: 'drawable/ic_notification',
     ),
   );
 

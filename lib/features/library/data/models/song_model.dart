@@ -1,9 +1,6 @@
 import '../../domain/entities/song.dart';
 
-/// A [Song] that knows how to build itself from the map sent by Kotlin.
-///
-/// Kotlin sends a list of maps. Each map is one song.
-/// This class turns one map into one Song.
+// A Song built from one map sent by Kotlin.
 class SongModel extends Song {
   const SongModel({
     required super.id,
@@ -13,7 +10,6 @@ class SongModel extends Song {
     required super.albumId,
     required super.durationMs,
     required super.uri,
-    required super.path,
     required super.folder,
     required super.mimeType,
   });
@@ -27,7 +23,6 @@ class SongModel extends Song {
       albumId: _toInt(map['albumId']),
       durationMs: _toInt(map['durationMs']),
       uri: _toText(map['uri']),
-      path: _toText(map['path']),
       folder: _toText(map['folder']),
       mimeType: _toText(map['mimeType']),
     );
@@ -43,7 +38,7 @@ class SongModel extends Song {
     return fallback;
   }
 
-  // Android writes "<unknown>" when a song has no artist or album.
+  // Android writes "<unknown>" when artist or album is missing.
   static String _cleanUnknown(String value, String fallback) {
     if (value.isEmpty || value == '<unknown>') return fallback;
     return value;

@@ -5,17 +5,11 @@ import android.content.Context
 import android.provider.MediaStore
 import java.io.File
 
-/**
- * Finds the songs on the phone by asking Android MediaStore.
- *
- * It only reads. It never changes or deletes anything.
- * It needs the music permission. Without it, Android throws a SecurityException.
- */
+// Reads songs from Android MediaStore. Needs the music permission.
 class MediaStoreReader(private val context: Context) {
 
     fun getSongs(): List<Map<String, Any?>> {
         val songs = mutableListOf<Map<String, Any?>>()
-
         val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
 
         val projection = arrayOf(
@@ -29,7 +23,6 @@ class MediaStoreReader(private val context: Context) {
             MediaStore.Audio.Media.MIME_TYPE,
         )
 
-        // Only music. This skips ringtones, alarms and notification sounds.
         val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0"
         val sortOrder = "${MediaStore.Audio.Media.TITLE} COLLATE NOCASE ASC"
 
@@ -51,8 +44,8 @@ class MediaStoreReader(private val context: Context) {
 
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(idCol)
+                // The path is only used here to find the folder. It is not sent to Dart.
                 val path = cursor.getString(dataCol) ?: ""
-                val uri = ContentUris.withAppendedId(collection, id).toString()
 
                 songs.add(
                     mapOf(
@@ -62,8 +55,7 @@ class MediaStoreReader(private val context: Context) {
                         "album" to (cursor.getString(albumCol) ?: ""),
                         "albumId" to cursor.getLong(albumIdCol),
                         "durationMs" to cursor.getLong(durationCol),
-                        "uri" to uri,
-                        "path" to path,
+                        "uri" to ContentUris.withAppendedId(collection, id).toString(),
                         "folder" to (File(path).parent ?: ""),
                         "mimeType" to (cursor.getString(mimeCol) ?: ""),
                     )

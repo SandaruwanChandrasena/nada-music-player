@@ -9,6 +9,7 @@ import 'features/library/domain/repositories/song_repository.dart';
 import 'features/library/presentation/bloc/library_bloc.dart';
 import 'features/library/presentation/bloc/library_event.dart';
 import 'features/library/presentation/bloc/library_state.dart';
+import 'features/permission/presentation/permission_gate.dart';
 
 class NadaApp extends StatelessWidget {
   const NadaApp({super.key});
@@ -18,15 +19,14 @@ class NadaApp extends StatelessWidget {
     return RepositoryProvider<SongRepository>(
       create: (_) => SongRepositoryImpl(MediaStoreDatasource()),
       child: BlocProvider<LibraryBloc>(
-        // Makes the Bloc and sends the first "load songs" event.
-        create: (context) => LibraryBloc(context.read<SongRepository>())
-          ..add(const LibraryLoadRequested()),
+        // Makes the Bloc. The permission gate sends "load songs" after Allow.
+        create: (context) => LibraryBloc(context.read<SongRepository>()),
         child: MaterialApp(
           title: 'Nada',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.dark,
           themeMode: ThemeMode.dark,
-          home: const _TestHome(),
+          home: const PermissionGate(child: _TestHome()),
         ),
       ),
     );
@@ -72,7 +72,7 @@ class _TestHome extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Nada - Part 1F',
+          'Nada - Part 1G',
           style: TextStyle(fontSize: 14, color: AppColors.textMuted),
         ),
         const SizedBox(height: 16),

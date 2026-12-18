@@ -30,6 +30,16 @@ class PlayerPlayPauseToggled extends PlayerEvent {
   const PlayerPlayPauseToggled();
 }
 
+// The seek bar was moved. Jump to this time in the song.
+class PlayerSeekRequested extends PlayerEvent {
+  const PlayerSeekRequested(this.position);
+
+  final Duration position;
+
+  @override
+  List<Object?> get props => [position];
+}
+
 // The Bloc sends this to itself when the audio player starts or stops.
 class _PlayerPlayingChanged extends PlayerEvent {
   const _PlayerPlayingChanged(this.isPlaying);
@@ -40,17 +50,49 @@ class _PlayerPlayingChanged extends PlayerEvent {
   List<Object?> get props => [isPlaying];
 }
 
+// The Bloc sends this to itself many times a second while a song plays.
+class _PlayerPositionChanged extends PlayerEvent {
+  const _PlayerPositionChanged(this.position);
+
+  final Duration position;
+
+  @override
+  List<Object?> get props => [position];
+}
+
 // STATE = what the screen should show.
 // currentSong = the song we are on (playing or paused).
 // isPlaying = true when sound is on, false when paused or finished.
+// position = how far into the song we are. duration = how long the song is.
 class PlayerState extends Equatable {
-  const PlayerState({this.currentSong, this.isPlaying = false});
+  const PlayerState({
+    this.currentSong,
+    this.isPlaying = false,
+    this.position = Duration.zero,
+    this.duration = Duration.zero,
+  });
 
   final Song? currentSong;
   final bool isPlaying;
+  final Duration position;
+  final Duration duration;
+
+  // Same state, with some values changed.
+  PlayerState copyWith({
+    bool? isPlaying,
+    Duration? position,
+    Duration? duration,
+  }) {
+    return PlayerState(
+      currentSong: currentSong,
+      isPlaying: isPlaying ?? this.isPlaying,
+      position: position ?? this.position,
+      duration: duration ?? this.duration,
+    );
+  }
 
   @override
-  List<Object?> get props => [currentSong, isPlaying];
+  List<Object?> get props => [currentSong, isPlaying, position, duration];
 }
 
 // BLOC = gets events, controls the audio player, sends a new state.
@@ -58,7 +100,9 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
   PlayerBloc() : super(const PlayerState()) {
     on<PlayerSongSelected>(_onSongSelected);
     on<PlayerPlayPauseToggled>(_onPlayPauseToggled);
+    on<PlayerSeekRequested>(_onSeekRequested);
     on<_PlayerPlayingChanged>(_onPlayingChanged);
+    on<_PlayerPositionChanged>(_onPositionChanged);
 
     // The audio player tells us when it plays, pauses or finishes.
     _subscription = _player.playerStateStream.listen((playerState) {
@@ -71,10 +115,16 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
       }
       add(_PlayerPlayingChanged(playerState.playing && !finished));
     });
+
+    // The audio player also tells us how far into the song we are.
+    _positionSubscription = _player.positionStream.listen(
+      (position) => add(_PlayerPositionChanged(position)),
+    );
   }
 
   final AudioPlayer _player = AudioPlayer();
   late final StreamSubscription<dynamic> _subscription;
+  late final StreamSubscription<Duration> _positionSubscription;
 
   Future<void> _onSongSelected(
     PlayerSongSelected event,
@@ -84,14 +134,22 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
     if (event.song.id == state.currentSong?.id) return;
 
     // New song: load it and play.
-    emit(PlayerState(currentSong: event.song));
+    emit(PlayerState(currentSong: event.song, duration: event.song.duration));
     try {
-      await _player.setAudioSource(AudioSource.uri(Uri.parse(event.song.uri)));
+      final length = await _player.setAudioSource(
+        AudioSource.uri(Uri.parse(event.song.uri)),
+      );
+      // The player knows the real length. Use it if we got one.
+      if (length != null && state.currentSong?.id == event.song.id) {
+        emit(state.copyWith(duration: length));
+      }
       // No "await" here. play() only finishes when the song ends.
       _player.play();
     } catch (_) {
       // Song could not play. Nothing is playing now.
-      emit(const PlayerState());
+      if (state.currentSong?.id == event.song.id) {
+        emit(const PlayerState());
+      }
     }
   }
 
@@ -111,14 +169,29 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
     _PlayerPlayingChanged event,
     Emitter<PlayerState> emit,
   ) {
-    emit(
-      PlayerState(currentSong: state.currentSong, isPlaying: event.isPlaying),
-    );
+    emit(state.copyWith(isPlaying: event.isPlaying));
+  }
+
+  void _onPositionChanged(
+    _PlayerPositionChanged event,
+    Emitter<PlayerState> emit,
+  ) {
+    emit(state.copyWith(position: event.position));
+  }
+
+  void _onSeekRequested(
+    PlayerSeekRequested event,
+    Emitter<PlayerState> emit,
+  ) {
+    if (state.currentSong == null) return;
+    _player.seek(event.position);
+    emit(state.copyWith(position: event.position));
   }
 
   @override
   Future<void> close() {
     _subscription.cancel();
+    _positionSubscription.cancel();
     _player.dispose();
     return super.close();
   }

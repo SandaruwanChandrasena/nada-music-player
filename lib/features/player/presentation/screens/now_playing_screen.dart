@@ -98,9 +98,14 @@ class NowPlayingScreen extends StatelessWidget {
                             color: AppColors.textSecondary,
                           ),
                         ),
-                        const SizedBox(height: 32),
+                        const SizedBox(height: 24),
+                        _SeekBar(
+                          position: state.position,
+                          duration: state.duration,
+                        ),
+                        const SizedBox(height: 16),
                         _PlayPauseButton(isPlaying: state.isPlaying),
-                        const SizedBox(height: 48),
+                        const SizedBox(height: 40),
                       ],
                     ),
                   );
@@ -141,4 +146,88 @@ class _PlayPauseButton extends StatelessWidget {
       ),
     );
   }
+}
+
+// Seek bar with the time on both sides.
+// While the finger is down, the bar follows the finger.
+// When the finger lifts, the song jumps to that time.
+class _SeekBar extends StatefulWidget {
+  const _SeekBar({required this.position, required this.duration});
+
+  final Duration position;
+  final Duration duration;
+
+  @override
+  State<_SeekBar> createState() => _SeekBarState();
+}
+
+class _SeekBarState extends State<_SeekBar> {
+  double? _dragMs; // null when the finger is not down
+
+  @override
+  Widget build(BuildContext context) {
+    final maxMs = widget.duration.inMilliseconds > 0
+        ? widget.duration.inMilliseconds.toDouble()
+        : 1.0;
+    final shownMs = (_dragMs ?? widget.position.inMilliseconds.toDouble())
+        .clamp(0.0, maxMs)
+        .toDouble();
+
+    return Column(
+      children: [
+        SliderTheme(
+          data: SliderTheme.of(context).copyWith(
+            activeTrackColor: AppColors.primary,
+            inactiveTrackColor: AppColors.textMuted.withAlpha(80),
+            thumbColor: AppColors.primary,
+            overlayColor: AppColors.primary.withAlpha(40),
+            trackHeight: 4,
+          ),
+          child: Slider(
+            value: shownMs,
+            min: 0,
+            max: maxMs,
+            onChanged: (value) => setState(() => _dragMs = value),
+            onChangeEnd: (value) {
+              context.read<PlayerBloc>().add(
+                    PlayerSeekRequested(Duration(milliseconds: value.round())),
+                  );
+              setState(() => _dragMs = null);
+            },
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                _formatTime(Duration(milliseconds: shownMs.round())),
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textMuted,
+                ),
+              ),
+              Text(
+                _formatTime(widget.duration),
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textMuted,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// 215 seconds -> "3:35". One hour or more -> "1:02:03".
+String _formatTime(Duration d) {
+  String two(int n) => n.toString().padLeft(2, '0');
+  final h = d.inHours;
+  final m = d.inMinutes.remainder(60);
+  final s = d.inSeconds.remainder(60);
+  return h > 0 ? '$h:${two(m)}:${two(s)}' : '$m:${two(s)}';
 }

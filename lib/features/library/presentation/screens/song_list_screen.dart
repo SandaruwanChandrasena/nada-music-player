@@ -8,6 +8,7 @@ import '../bloc/library_event.dart';
 import '../bloc/library_state.dart';
 import '../../../player/presentation/bloc/player_bloc.dart';
 import '../../../player/presentation/screens/now_playing_screen.dart';
+import '../../../player/presentation/widgets/mini_player.dart';
 
 // All songs on the phone, in a plain list.
 class SongListScreen extends StatelessWidget {
@@ -16,6 +17,8 @@ class SongListScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // Mini player sits at the bottom. It hides itself when nothing plays.
+      bottomNavigationBar: const MiniPlayer(),
       body: SafeArea(
         child: BlocBuilder<LibraryBloc, LibraryState>(
           builder: (context, state) {

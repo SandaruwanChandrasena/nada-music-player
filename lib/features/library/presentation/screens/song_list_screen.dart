@@ -81,7 +81,8 @@ class _SongList extends StatelessWidget {
         Expanded(
           child: ListView.builder(
             itemCount: songs.length,
-            itemBuilder: (context, index) => _SongTile(song: songs[index]),
+            itemBuilder: (context, index) =>
+                _SongTile(song: songs[index], queue: songs),
           ),
         ),
       ],
@@ -90,9 +91,11 @@ class _SongList extends StatelessWidget {
 }
 
 class _SongTile extends StatelessWidget {
-  const _SongTile({required this.song});
+  const _SongTile({required this.song, required this.queue});
 
   final Song song;
+  // The whole list. It becomes the play queue when this song is tapped.
+  final List<Song> queue;
 
   @override
   Widget build(BuildContext context) {
@@ -107,7 +110,7 @@ class _SongTile extends StatelessWidget {
     return InkWell(
       onTap: () {
         // Play the song (if it is new) and open the Now Playing screen.
-        context.read<PlayerBloc>().add(PlayerSongSelected(song));
+        context.read<PlayerBloc>().add(PlayerSongSelected(song, queue: queue));
         Navigator.of(context).push(
           MaterialPageRoute<void>(builder: (_) => const NowPlayingScreen()),
         );

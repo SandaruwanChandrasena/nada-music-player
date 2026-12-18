@@ -16,13 +16,15 @@ sealed class PlayerEvent extends Equatable {
 
 // A song was tapped in the list. New song = load and play it.
 // The song that is already current = do nothing.
+// queue = the list the song was tapped in. It plays one by one.
 class PlayerSongSelected extends PlayerEvent {
-  const PlayerSongSelected(this.song);
+  const PlayerSongSelected(this.song, {this.queue = const []});
 
   final Song song;
+  final List<Song> queue;
 
   @override
-  List<Object?> get props => [song];
+  List<Object?> get props => [song, queue];
 }
 
 // The play / pause button was pressed on the Now Playing screen.
@@ -60,19 +62,27 @@ class _PlayerPositionChanged extends PlayerEvent {
   List<Object?> get props => [position];
 }
 
+// The Bloc sends this to itself when a song reaches its end.
+class _PlayerSongFinished extends PlayerEvent {
+  const _PlayerSongFinished();
+}
+
 // STATE = what the screen should show.
 // currentSong = the song we are on (playing or paused).
+// queue = the songs that play one after another.
 // isPlaying = true when sound is on, false when paused or finished.
 // position = how far into the song we are. duration = how long the song is.
 class PlayerState extends Equatable {
   const PlayerState({
     this.currentSong,
+    this.queue = const [],
     this.isPlaying = false,
     this.position = Duration.zero,
     this.duration = Duration.zero,
   });
 
   final Song? currentSong;
+  final List<Song> queue;
   final bool isPlaying;
   final Duration position;
   final Duration duration;
@@ -85,6 +95,7 @@ class PlayerState extends Equatable {
   }) {
     return PlayerState(
       currentSong: currentSong,
+      queue: queue,
       isPlaying: isPlaying ?? this.isPlaying,
       position: position ?? this.position,
       duration: duration ?? this.duration,
@@ -92,7 +103,8 @@ class PlayerState extends Equatable {
   }
 
   @override
-  List<Object?> get props => [currentSong, isPlaying, position, duration];
+  List<Object?> get props =>
+      [currentSong, queue, isPlaying, position, duration];
 }
 
 // BLOC = gets events, controls the audio player, sends a new state.
@@ -103,15 +115,17 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
     on<PlayerSeekRequested>(_onSeekRequested);
     on<_PlayerPlayingChanged>(_onPlayingChanged);
     on<_PlayerPositionChanged>(_onPositionChanged);
+    on<_PlayerSongFinished>(_onSongFinished);
 
     // The audio player tells us when it plays, pauses or finishes.
     _subscription = _player.playerStateStream.listen((playerState) {
       final finished = playerState.processingState == ProcessingState.completed;
-      if (finished) {
-        // Song ended: stop and go back to the start.
-        // Tap the song again and it plays from the start.
-        _player.pause();
-        _player.seek(Duration.zero);
+      // Tell the Bloc only once per song end.
+      if (finished && !_endHandled) {
+        _endHandled = true;
+        add(const _PlayerSongFinished());
+      } else if (!finished) {
+        _endHandled = false;
       }
       add(_PlayerPlayingChanged(playerState.playing && !finished));
     });
@@ -125,6 +139,7 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
   final AudioPlayer _player = AudioPlayer();
   late final StreamSubscription<dynamic> _subscription;
   late final StreamSubscription<Duration> _positionSubscription;
+  bool _endHandled = false;
 
   Future<void> _onSongSelected(
     PlayerSongSelected event,
@@ -133,23 +148,56 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
     // Same song: nothing to do.
     if (event.song.id == state.currentSong?.id) return;
 
-    // New song: load it and play.
-    emit(PlayerState(currentSong: event.song, duration: event.song.duration));
+    // No list given: the queue is just this song.
+    final queue = event.queue.isEmpty ? [event.song] : event.queue;
+    await _loadAndPlay(event.song, queue, emit);
+  }
+
+  // Loads one song, then plays it. Used for a tap and for "next song".
+  Future<void> _loadAndPlay(
+    Song song,
+    List<Song> queue,
+    Emitter<PlayerState> emit,
+  ) async {
+    emit(PlayerState(
+      currentSong: song,
+      queue: queue,
+      duration: song.duration,
+    ));
     try {
       final length = await _player.setAudioSource(
-        AudioSource.uri(Uri.parse(event.song.uri)),
+        AudioSource.uri(Uri.parse(song.uri)),
       );
       // The player knows the real length. Use it if we got one.
-      if (length != null && state.currentSong?.id == event.song.id) {
+      if (length != null && state.currentSong?.id == song.id) {
         emit(state.copyWith(duration: length));
       }
       // No "await" here. play() only finishes when the song ends.
       _player.play();
     } catch (_) {
       // Song could not play. Nothing is playing now.
-      if (state.currentSong?.id == event.song.id) {
+      if (state.currentSong?.id == song.id) {
         emit(const PlayerState());
       }
+    }
+  }
+
+  // A song ended. Play the next one in the queue.
+  // Last song: stop and go back to the start.
+  Future<void> _onSongFinished(
+    _PlayerSongFinished event,
+    Emitter<PlayerState> emit,
+  ) async {
+    final current = state.currentSong;
+    if (current == null) return;
+
+    final index = state.queue.indexWhere((s) => s.id == current.id);
+    final hasNext = index != -1 && index + 1 < state.queue.length;
+    if (hasNext) {
+      await _loadAndPlay(state.queue[index + 1], state.queue, emit);
+    } else {
+      _player.pause();
+      _player.seek(Duration.zero);
     }
   }
 

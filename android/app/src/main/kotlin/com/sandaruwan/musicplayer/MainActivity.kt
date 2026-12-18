@@ -1,6 +1,6 @@
 package com.sandaruwan.musicplayer
 
-import io.flutter.embedding.android.FlutterActivity
+import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.ExecutorService
@@ -12,7 +12,7 @@ import java.util.concurrent.Executors
  * Dart calls the method "getSongs" on the channel below.
  * Kotlin reads the songs and sends the list back.
  */
-class MainActivity : FlutterActivity() {
+class MainActivity : AudioServiceActivity() {
 
     // This name must be the same in Dart (Part 1D).
     private val channelName = "com.sandaruwan.musicplayer/media_store"

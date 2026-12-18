@@ -17,6 +17,7 @@ dependencies:
   equatable: ^3.0.0
   permission_handler: ^13.1.1
   just_audio: ^0.10.6
+  audio_service: ^0.18.19
 
 dev_dependencies:
   flutter_test:

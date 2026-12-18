@@ -6,8 +6,8 @@ import 'features/library/data/datasources/media_store_datasource.dart';
 import 'features/library/data/repositories/song_repository_impl.dart';
 import 'features/library/domain/repositories/song_repository.dart';
 import 'features/library/presentation/bloc/library_bloc.dart';
-import 'features/library/presentation/screens/song_list_screen.dart';
 import 'features/permission/presentation/permission_gate.dart';
+import 'features/shell/main_shell.dart';
 import 'features/player/presentation/bloc/player_bloc.dart';
 
 class NadaApp extends StatelessWidget {
@@ -31,7 +31,7 @@ class NadaApp extends StatelessWidget {
           debugShowCheckedModeBanner: false,
           theme: AppTheme.dark,
           themeMode: ThemeMode.dark,
-          home: const PermissionGate(child: SongListScreen()),
+          home: const PermissionGate(child: MainShell()),
         ),
       ),
     );

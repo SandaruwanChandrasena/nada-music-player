@@ -14,17 +14,23 @@ class NadaAudioHandler extends BaseAudioHandler with SeekHandler {
 
   final AudioPlayer _player = AudioPlayer();
 
+  // The Bloc sets these. They run when the notification's next or previous is tapped.
+  void Function()? onSkipToNext;
+  void Function()? onSkipToPrevious;
+
   // The Bloc plays songs with this player.
   AudioPlayer get player => _player;
 
   PlaybackState _buildState() {
     return PlaybackState(
-      // Notification buttons. Now only play / pause (next and previous: Part 4D).
+      // Notification buttons: previous, play / pause, next.
       controls: [
+        MediaControl.skipToPrevious,
         if (_player.playing) MediaControl.pause else MediaControl.play,
+        MediaControl.skipToNext,
       ],
       systemActions: const {MediaAction.seek},
-      androidCompactActionIndices: const [0],
+      androidCompactActionIndices: const [0, 1, 2],
       processingState: const {
         ProcessingState.idle: AudioProcessingState.idle,
         ProcessingState.loading: AudioProcessingState.loading,
@@ -48,6 +54,13 @@ class NadaAudioHandler extends BaseAudioHandler with SeekHandler {
 
   @override
   Future<void> seek(Duration position) => _player.seek(position);
+
+  // Next and previous: the Bloc owns the queue, so we pass the tap to the Bloc.
+  @override
+  Future<void> skipToNext() async => onSkipToNext?.call();
+
+  @override
+  Future<void> skipToPrevious() async => onSkipToPrevious?.call();
 
   // Called when the notification is swiped away.
   @override

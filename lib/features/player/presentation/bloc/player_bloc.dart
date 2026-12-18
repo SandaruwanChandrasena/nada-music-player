@@ -184,6 +184,10 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
     on<_PlayerPositionChanged>(_onPositionChanged);
     on<_PlayerSongFinished>(_onSongFinished);
 
+    // The notification's next and previous buttons act like the app's buttons.
+    _handler.onSkipToNext = () => add(const PlayerNextRequested());
+    _handler.onSkipToPrevious = () => add(const PlayerPreviousRequested());
+
     // The audio player tells us when it plays, pauses or finishes.
     _subscription = _player.playerStateStream.listen((playerState) {
       final finished = playerState.processingState == ProcessingState.completed;
@@ -427,6 +431,8 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
 
   @override
   Future<void> close() {
+    _handler.onSkipToNext = null;
+    _handler.onSkipToPrevious = null;
     _subscription.cancel();
     _positionSubscription.cancel();
     return super.close();

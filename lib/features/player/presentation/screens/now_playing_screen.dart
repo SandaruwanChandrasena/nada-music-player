@@ -139,8 +139,21 @@ class NowPlayingScreen extends StatelessWidget {
                                       .add(const PlayerNextRequested())
                                   : null,
                             ),
-                            // Empty space. The repeat button comes here in 3D.
-                            const SizedBox(width: 48),
+                            // Repeat: grey = off, teal = all, teal "1" = one.
+                            IconButton(
+                              iconSize: 28,
+                              color: state.repeatMode == PlayerRepeatMode.off
+                                  ? AppColors.textSecondary
+                                  : AppColors.primary,
+                              icon: Icon(
+                                state.repeatMode == PlayerRepeatMode.one
+                                    ? Icons.repeat_one_rounded
+                                    : Icons.repeat_rounded,
+                              ),
+                              onPressed: () => context
+                                  .read<PlayerBloc>()
+                                  .add(const PlayerRepeatToggled()),
+                            ),
                           ],
                         ),
                         const SizedBox(height: 40),

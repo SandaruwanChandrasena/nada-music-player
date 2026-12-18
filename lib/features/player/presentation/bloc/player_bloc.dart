@@ -58,6 +58,11 @@ class PlayerShuffleToggled extends PlayerEvent {
   const PlayerShuffleToggled();
 }
 
+// The repeat button was pressed. It goes: off, then all, then one, then off.
+class PlayerRepeatToggled extends PlayerEvent {
+  const PlayerRepeatToggled();
+}
+
 // The Bloc sends this to itself when the audio player starts or stops.
 class _PlayerPlayingChanged extends PlayerEvent {
   const _PlayerPlayingChanged(this.isPlaying);
@@ -83,10 +88,15 @@ class _PlayerSongFinished extends PlayerEvent {
   const _PlayerSongFinished();
 }
 
+// Repeat modes. off = stop at the end of the list.
+// all = start the list again. one = play the same song again.
+enum PlayerRepeatMode { off, all, one }
+
 // STATE = what the screen should show.
 // currentSong = the song we are on (playing or paused).
 // queue = the songs that play one after another (random order if shuffle is on).
 // isShuffleOn = true when shuffle is on.
+// repeatMode = what happens at the end of a song or the list.
 // isPlaying = true when sound is on, false when paused or finished.
 // position = how far into the song we are. duration = how long the song is.
 class PlayerState extends Equatable {
@@ -94,6 +104,7 @@ class PlayerState extends Equatable {
     this.currentSong,
     this.queue = const [],
     this.isShuffleOn = false,
+    this.repeatMode = PlayerRepeatMode.off,
     this.isPlaying = false,
     this.position = Duration.zero,
     this.duration = Duration.zero,
@@ -102,6 +113,7 @@ class PlayerState extends Equatable {
   final Song? currentSong;
   final List<Song> queue;
   final bool isShuffleOn;
+  final PlayerRepeatMode repeatMode;
   final bool isPlaying;
   final Duration position;
   final Duration duration;
@@ -110,6 +122,8 @@ class PlayerState extends Equatable {
   bool get hasNext {
     final current = currentSong;
     if (current == null) return false;
+    // Repeat all: after the last song comes the first one.
+    if (repeatMode == PlayerRepeatMode.all) return queue.isNotEmpty;
     final index = queue.indexWhere((s) => s.id == current.id);
     return index != -1 && index + 1 < queue.length;
   }
@@ -118,6 +132,7 @@ class PlayerState extends Equatable {
   PlayerState copyWith({
     List<Song>? queue,
     bool? isShuffleOn,
+    PlayerRepeatMode? repeatMode,
     bool? isPlaying,
     Duration? position,
     Duration? duration,
@@ -126,6 +141,7 @@ class PlayerState extends Equatable {
       currentSong: currentSong,
       queue: queue ?? this.queue,
       isShuffleOn: isShuffleOn ?? this.isShuffleOn,
+      repeatMode: repeatMode ?? this.repeatMode,
       isPlaying: isPlaying ?? this.isPlaying,
       position: position ?? this.position,
       duration: duration ?? this.duration,
@@ -134,7 +150,7 @@ class PlayerState extends Equatable {
 
   @override
   List<Object?> get props =>
-      [currentSong, queue, isShuffleOn, isPlaying, position, duration];
+      [currentSong, queue, isShuffleOn, repeatMode, isPlaying, position, duration];
 }
 
 // BLOC = gets events, controls the audio player, sends a new state.
@@ -145,6 +161,7 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
     on<PlayerSeekRequested>(_onSeekRequested);
     on<PlayerNextRequested>(_onNextRequested);
     on<PlayerShuffleToggled>(_onShuffleToggled);
+    on<PlayerRepeatToggled>(_onRepeatToggled);
     on<PlayerPreviousRequested>(_onPreviousRequested);
     on<_PlayerPlayingChanged>(_onPlayingChanged);
     on<_PlayerPositionChanged>(_onPositionChanged);
@@ -203,6 +220,7 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
       currentSong: song,
       queue: queue,
       isShuffleOn: state.isShuffleOn,
+      repeatMode: state.repeatMode,
       duration: song.duration,
     ));
     try {
@@ -218,9 +236,24 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
     } catch (_) {
       // Song could not play. Nothing is playing now.
       if (state.currentSong?.id == song.id) {
-        emit(PlayerState(isShuffleOn: state.isShuffleOn));
+        emit(PlayerState(
+          isShuffleOn: state.isShuffleOn,
+          repeatMode: state.repeatMode,
+        ));
       }
     }
+  }
+
+  void _onRepeatToggled(
+    PlayerRepeatToggled event,
+    Emitter<PlayerState> emit,
+  ) {
+    final next = switch (state.repeatMode) {
+      PlayerRepeatMode.off => PlayerRepeatMode.all,
+      PlayerRepeatMode.all => PlayerRepeatMode.one,
+      PlayerRepeatMode.one => PlayerRepeatMode.off,
+    };
+    emit(state.copyWith(repeatMode: next));
   }
 
   // A random order. The current song stays first.
@@ -251,10 +284,19 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
     final current = state.currentSong;
     if (current == null) return;
 
+    // Repeat one: play the same song again.
+    if (state.repeatMode == PlayerRepeatMode.one) {
+      await _loadAndPlay(current, state.queue, emit);
+      return;
+    }
+
     final index = state.queue.indexWhere((s) => s.id == current.id);
     final hasNext = index != -1 && index + 1 < state.queue.length;
     if (hasNext) {
       await _loadAndPlay(state.queue[index + 1], state.queue, emit);
+    } else if (state.repeatMode == PlayerRepeatMode.all && state.queue.isNotEmpty) {
+      // Repeat all: end of the list, start again from the first song.
+      await _loadAndPlay(state.queue.first, state.queue, emit);
     } else {
       _player.pause();
       _player.seek(Duration.zero);
@@ -276,7 +318,14 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
     PlayerNextRequested event,
     Emitter<PlayerState> emit,
   ) async {
-    final next = _songAt(1);
+    var next = _songAt(1);
+    // Repeat all: after the last song, go to the first one.
+    if (next == null &&
+        state.currentSong != null &&
+        state.repeatMode == PlayerRepeatMode.all &&
+        state.queue.isNotEmpty) {
+      next = state.queue.first;
+    }
     if (next == null) return;
     await _loadAndPlay(next, state.queue, emit);
   }

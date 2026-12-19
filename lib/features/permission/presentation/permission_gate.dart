@@ -37,6 +37,11 @@ class _PermissionGateState extends State<PermissionGate> {
     }
     if (!mounted) return;
     if (result.isGranted) {
+      // Android 13+ needs this to show the music notification.
+      // We do not wait for a yes. Music plays even if the answer is no.
+      // Android 12 and below: no dialog, it is allowed already.
+      await Permission.notification.request();
+      if (!mounted) return;
       context.read<LibraryBloc>().add(const LibraryLoadRequested());
       setState(() => _access = _Access.allowed);
     } else {

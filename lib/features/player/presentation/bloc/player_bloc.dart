@@ -187,16 +187,6 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
     // The notification's next and previous buttons act like the app's buttons.
     _handler.onSkipToNext = () => add(const PlayerNextRequested());
     _handler.onSkipToPrevious = () => add(const PlayerPreviousRequested());
-    _handler.onToggleShuffle = () => add(const PlayerShuffleToggled());
-    _handler.onToggleRepeat = () => add(const PlayerRepeatToggled());
-
-    // The notification shows shuffle and repeat. Keep it in step with the app.
-    stream.listen(
-      (s) => _handler.updateModes(
-        shuffleOn: s.isShuffleOn,
-        repeat: s.repeatMode.index,
-      ),
-    );
 
     // The audio player tells us when it plays, pauses or finishes.
     _subscription = _player.playerStateStream.listen((playerState) {
@@ -443,8 +433,6 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
   Future<void> close() {
     _handler.onSkipToNext = null;
     _handler.onSkipToPrevious = null;
-    _handler.onToggleShuffle = null;
-    _handler.onToggleRepeat = null;
     _subscription.cancel();
     _positionSubscription.cancel();
     return super.close();

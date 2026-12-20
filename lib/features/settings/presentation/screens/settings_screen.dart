@@ -1,6 +1,10 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../library/presentation/bloc/library_bloc.dart';
+import '../../../library/presentation/bloc/library_state.dart';
+import '../bloc/folder_filter_bloc.dart';
 import 'music_folders_screen.dart';
 
 // The Settings tab. For now it has one row: "Music folders".
@@ -37,17 +41,20 @@ class SettingsScreen extends StatelessWidget {
                       ),
                     );
                   },
-                  child: const Padding(
-                    padding: EdgeInsets.all(16),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
                     child: Row(
                       children: [
-                        Icon(Icons.folder_outlined, color: AppColors.primary),
-                        SizedBox(width: 14),
+                        const Icon(
+                          Icons.folder_outlined,
+                          color: AppColors.primary,
+                        ),
+                        const SizedBox(width: 14),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
+                              const Text(
                                 'Music folders',
                                 style: TextStyle(
                                   fontSize: 16,
@@ -55,10 +62,10 @@ class SettingsScreen extends StatelessWidget {
                                   color: AppColors.textPrimary,
                                 ),
                               ),
-                              SizedBox(height: 2),
+                              const SizedBox(height: 2),
                               Text(
-                                'Choose which folders to play',
-                                style: TextStyle(
+                                _summary(context),
+                                style: const TextStyle(
                                   fontSize: 13,
                                   color: AppColors.textSecondary,
                                 ),
@@ -66,7 +73,7 @@ class SettingsScreen extends StatelessWidget {
                             ],
                           ),
                         ),
-                        Icon(
+                        const Icon(
                           Icons.chevron_right_rounded,
                           color: AppColors.textSecondary,
                         ),
@@ -80,5 +87,17 @@ class SettingsScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  // Text under "Music folders", like "3 of 4 selected".
+  String _summary(BuildContext context) {
+    final library = context.watch<LibraryBloc>().state;
+    final filter = context.watch<FolderFilterBloc>().state;
+    if (library is! LibraryLoaded) {
+      return 'Choose which folders to play';
+    }
+    final folders = library.songs.map((s) => s.folder).toSet();
+    final selected = folders.where(filter.isTicked).length;
+    return '$selected of ${folders.length} selected';
   }
 }

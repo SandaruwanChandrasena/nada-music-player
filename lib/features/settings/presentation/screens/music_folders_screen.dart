@@ -1,9 +1,12 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../library/presentation/bloc/library_bloc.dart';
+import '../../../library/presentation/bloc/library_state.dart';
+import '../bloc/folder_filter_bloc.dart';
 
-// The "Music folders" screen. For now it is empty.
-// In part 5C it will show the folders with tick boxes.
+// The "Music folders" screen: every folder that has songs, with a tick box.
 class MusicFoldersScreen extends StatelessWidget {
   const MusicFoldersScreen({super.key});
 
@@ -35,12 +38,81 @@ class MusicFoldersScreen extends StatelessWidget {
                 ],
               ),
             ),
-            const Expanded(
-              child: Center(
-                child: Text(
-                  'Folders will show here.',
-                  style: TextStyle(color: AppColors.textMuted),
-                ),
+            Expanded(
+              child: BlocBuilder<LibraryBloc, LibraryState>(
+                builder: (context, libraryState) {
+                  if (libraryState is! LibraryLoaded ||
+                      libraryState.songs.isEmpty) {
+                    return const Center(
+                      child: Text(
+                        'No songs found.',
+                        style: TextStyle(color: AppColors.textMuted),
+                      ),
+                    );
+                  }
+
+                  // Count the songs in each folder.
+                  final counts = <String, int>{};
+                  for (final song in libraryState.songs) {
+                    counts[song.folder] = (counts[song.folder] ?? 0) + 1;
+                  }
+                  final folders = counts.keys.toList()
+                    ..sort((a, b) =>
+                        _folderName(a).toLowerCase().compareTo(
+                              _folderName(b).toLowerCase(),
+                            ));
+
+                  return BlocBuilder<FolderFilterBloc, FolderFilterState>(
+                    builder: (context, filterState) {
+                      return ListView.builder(
+                        itemCount: folders.length,
+                        itemBuilder: (context, index) {
+                          final folder = folders[index];
+                          return CheckboxListTile(
+                            value: filterState.isTicked(folder),
+                            onChanged: (_) => context
+                                .read<FolderFilterBloc>()
+                                .add(FolderToggled(folder)),
+                            activeColor: AppColors.primary,
+                            checkColor: AppColors.background,
+                            side: const BorderSide(
+                              color: AppColors.textMuted,
+                              width: 2,
+                            ),
+                            contentPadding:
+                                const EdgeInsets.symmetric(horizontal: 20),
+                            title: Text(
+                              _folderName(folder),
+                              style: const TextStyle(
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${counts[folder]} songs',
+                                  style: const TextStyle(
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                                Text(
+                                  _shortPath(folder),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.textMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  );
+                },
               ),
             ),
           ],
@@ -48,4 +120,15 @@ class MusicFoldersScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+// "/storage/emulated/0/WhatsApp/Media/Audio" -> "Audio"
+String _folderName(String folder) {
+  final parts = folder.split('/').where((p) => p.isNotEmpty).toList();
+  return parts.isEmpty ? folder : parts.last;
+}
+
+// "/storage/emulated/0/WhatsApp/Media/Audio" -> "WhatsApp/Media/Audio"
+String _shortPath(String folder) {
+  return folder.replaceFirst('/storage/emulated/0/', '');
 }

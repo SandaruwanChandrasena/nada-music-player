@@ -6,6 +6,7 @@ import '../../../library/domain/entities/song.dart';
 import '../../../library/presentation/bloc/library_bloc.dart';
 import '../../../library/presentation/bloc/library_state.dart';
 import '../../../player/presentation/bloc/player_bloc.dart';
+import '../../../settings/presentation/bloc/folder_filter_bloc.dart';
 
 // Home tab: greeting, "Play all" and "Shuffle".
 class HomeScreen extends StatelessWidget {
@@ -38,10 +39,13 @@ class HomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: 24),
               // The buttons need the song list. Off until songs are loaded.
+              // They use only the songs from ticked folders.
               BlocBuilder<LibraryBloc, LibraryState>(
                 builder: (context, state) {
-                  final songs =
-                      state is LibraryLoaded ? state.songs : const <Song>[];
+                  final filter = context.watch<FolderFilterBloc>().state;
+                  final songs = state is LibraryLoaded
+                      ? filter.filter(state.songs)
+                      : const <Song>[];
                   final hasSongs = songs.isNotEmpty;
                   return Row(
                     children: [

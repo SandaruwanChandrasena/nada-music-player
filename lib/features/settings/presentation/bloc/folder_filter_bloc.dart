@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../library/domain/entities/song.dart';
 import '../../data/folder_filter_storage.dart';
 
 // EVENT = something that happened. Here: "app started" or "a folder was tapped".
@@ -34,6 +35,10 @@ class FolderFilterState extends Equatable {
   final Set<String> untickedFolders;
 
   bool isTicked(String folder) => !untickedFolders.contains(folder);
+
+  // Keeps only the songs whose folder is ticked.
+  List<Song> filter(List<Song> songs) =>
+      songs.where((song) => isTicked(song.folder)).toList();
 
   @override
   List<Object?> get props => [untickedFolders];

@@ -8,6 +8,8 @@ import '../bloc/library_event.dart';
 import '../bloc/library_state.dart';
 import '../../../player/presentation/bloc/player_bloc.dart';
 import '../../../player/presentation/screens/now_playing_screen.dart';
+import '../../../settings/presentation/bloc/folder_filter_bloc.dart';
+import '../../../settings/presentation/screens/music_folders_screen.dart';
 
 // All songs on the phone, in a plain list.
 class SongListScreen extends StatelessWidget {
@@ -20,7 +22,13 @@ class SongListScreen extends StatelessWidget {
         child: BlocBuilder<LibraryBloc, LibraryState>(
           builder: (context, state) {
             if (state is LibraryLoaded) {
-              return _SongList(songs: state.songs);
+              // Show only the songs from ticked folders.
+              return BlocBuilder<FolderFilterBloc, FolderFilterState>(
+                builder: (context, filter) => _SongList(
+                  songs: filter.filter(state.songs),
+                  phoneHasSongs: state.songs.isNotEmpty,
+                ),
+              );
             }
             if (state is LibraryError) {
               return _Message(
@@ -42,12 +50,23 @@ void _reload(BuildContext context) {
 }
 
 class _SongList extends StatelessWidget {
-  const _SongList({required this.songs});
+  const _SongList({required this.songs, required this.phoneHasSongs});
 
   final List<Song> songs;
+  // true = the phone has songs, but no folder is ticked.
+  final bool phoneHasSongs;
 
   @override
   Widget build(BuildContext context) {
+    if (songs.isEmpty && phoneHasSongs) {
+      return _Message(
+        text: 'No folders selected.\nPick a folder to see your songs.',
+        buttonText: 'Choose folders',
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const MusicFoldersScreen()),
+        ),
+      );
+    }
     if (songs.isEmpty) {
       return _Message(
         text: 'No songs found on your phone.',

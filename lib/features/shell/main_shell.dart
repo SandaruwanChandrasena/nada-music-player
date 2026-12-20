@@ -4,6 +4,7 @@ import '../../core/theme/app_colors.dart';
 import '../home/presentation/screens/home_screen.dart';
 import '../library/presentation/screens/song_list_screen.dart';
 import '../player/presentation/widgets/mini_player.dart';
+import '../settings/presentation/screens/settings_screen.dart';
 
 // The main frame of the app: 3 tabs, the mini player and the bottom bar.
 class MainShell extends StatefulWidget {
@@ -25,7 +26,7 @@ class _MainShellState extends State<MainShell> {
         children: const [
           HomeScreen(),
           SongListScreen(),
-          _SettingsPlaceholder(),
+          SettingsScreen(),
         ],
       ),
       // Mini player sits just above the bottom bar.
@@ -60,30 +61,6 @@ class _MainShellState extends State<MainShell> {
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-// Empty Settings tab. The real Settings screen comes in Stage 5.
-class _SettingsPlaceholder extends StatelessWidget {
-  const _SettingsPlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(20, 16, 20, 8),
-          child: Text(
-            'Settings',
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
-            ),
-          ),
-        ),
       ),
     );
   }

@@ -79,6 +79,12 @@ class PlayerQueueStarted extends PlayerEvent {
   List<Object?> get props => [songs, shuffle];
 }
 
+// Stop the music and clear the player. Used when the playing song's folder
+// is unticked in Settings.
+class PlayerStopRequested extends PlayerEvent {
+  const PlayerStopRequested();
+}
+
 // The Bloc sends this to itself when the audio player starts or stops.
 class _PlayerPlayingChanged extends PlayerEvent {
   const _PlayerPlayingChanged(this.isPlaying);
@@ -180,6 +186,7 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
     on<PlayerQueueStarted>(_onQueueStarted);
     on<PlayerRepeatToggled>(_onRepeatToggled);
     on<PlayerPreviousRequested>(_onPreviousRequested);
+    on<PlayerStopRequested>(_onStopRequested);
     on<_PlayerPlayingChanged>(_onPlayingChanged);
     on<_PlayerPositionChanged>(_onPositionChanged);
     on<_PlayerSongFinished>(_onSongFinished);
@@ -392,6 +399,20 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
       return;
     }
     await _loadAndPlay(previous, state.queue, emit);
+  }
+
+  // Stop the music. Nothing is the current song now, so the mini player hides
+  // and the notification goes away. Shuffle and repeat keep their setting.
+  Future<void> _onStopRequested(
+    PlayerStopRequested event,
+    Emitter<PlayerState> emit,
+  ) async {
+    if (state.currentSong == null) return;
+    await _handler.stop();
+    emit(PlayerState(
+      isShuffleOn: state.isShuffleOn,
+      repeatMode: state.repeatMode,
+    ));
   }
 
   void _onPlayPauseToggled(

@@ -27,12 +27,18 @@ class FolderToggled extends FolderFilterEvent {
   List<Object?> get props => [folder];
 }
 
-// "Tick all" was pressed. Every folder is ticked.
+// "Tick all" was pressed. [folders] = the folders on the screen now.
+// (With a search, these are only the folders that match the search.)
 class FolderAllTicked extends FolderFilterEvent {
-  const FolderAllTicked();
+  const FolderAllTicked(this.folders);
+
+  final Set<String> folders;
+
+  @override
+  List<Object?> get props => [folders];
 }
 
-// "Untick all" was pressed. [folders] = every folder that has songs.
+// "Untick all" was pressed. [folders] = the folders on the screen now.
 class FolderAllUnticked extends FolderFilterEvent {
   const FolderAllUnticked(this.folders);
 
@@ -91,16 +97,17 @@ class FolderFilterBloc extends Bloc<FolderFilterEvent, FolderFilterState> {
     await _storage.saveUntickedFolders(unticked);
   }
 
-  // Nothing is unticked, so every folder is ticked.
+  // These folders leave the unticked list, so they are ticked.
   Future<void> _onAllTicked(
     FolderAllTicked event,
     Emitter<FolderFilterState> emit,
   ) async {
-    emit(const FolderFilterState());
-    await _storage.saveUntickedFolders(const {});
+    final unticked = {...state.untickedFolders}..removeAll(event.folders);
+    emit(FolderFilterState(untickedFolders: unticked));
+    await _storage.saveUntickedFolders(unticked);
   }
 
-  // Every folder goes into the unticked list.
+  // These folders go into the unticked list.
   Future<void> _onAllUnticked(
     FolderAllUnticked event,
     Emitter<FolderFilterState> emit,

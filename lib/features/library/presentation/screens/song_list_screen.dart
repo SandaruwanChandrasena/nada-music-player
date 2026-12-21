@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/search/text_search.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/song.dart';
 import '../bloc/library_bloc.dart';
@@ -49,7 +50,7 @@ void _reload(BuildContext context) {
   context.read<LibraryBloc>().add(const LibraryLoadRequested());
 }
 
-class _SongList extends StatelessWidget {
+class _SongList extends StatefulWidget {
   const _SongList({required this.songs, required this.phoneHasSongs});
 
   final List<Song> songs;
@@ -57,8 +58,24 @@ class _SongList extends StatelessWidget {
   final bool phoneHasSongs;
 
   @override
+  State<_SongList> createState() => _SongListState();
+}
+
+class _SongListState extends State<_SongList> {
+  final TextEditingController _controller = TextEditingController();
+  // What the user typed in the search bar.
+  String _query = '';
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    if (songs.isEmpty && phoneHasSongs) {
+    final songs = widget.songs;
+    if (songs.isEmpty && widget.phoneHasSongs) {
       return _Message(
         text: 'No folders selected.\nPick a folder to see your songs.',
         buttonText: 'Choose folders',
@@ -74,6 +91,16 @@ class _SongList extends StatelessWidget {
         onPressed: () => _reload(context),
       );
     }
+
+    // Songs that match the search. No search text = all songs.
+    final shown = songs
+        .where((song) => textMatchesQuery(
+              '${song.title} ${song.artist} ${song.album}',
+              _query,
+            ))
+        .toList();
+    final searching = _query.trim().isNotEmpty;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -91,18 +118,66 @@ class _SongList extends StatelessWidget {
                 ),
               ),
               Text(
-                songs.length == 1 ? '1 song' : '${songs.length} songs',
+                searching
+                    ? '${shown.length} of ${songs.length} songs'
+                    : (songs.length == 1 ? '1 song' : '${songs.length} songs'),
                 style: const TextStyle(color: AppColors.textMuted),
               ),
             ],
           ),
         ),
-        Expanded(
-          child: ListView.builder(
-            itemCount: songs.length,
-            itemBuilder: (context, index) =>
-                _SongTile(song: songs[index], queue: songs),
+        // Search bar.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+          child: TextField(
+            controller: _controller,
+            onChanged: (value) => setState(() => _query = value),
+            textInputAction: TextInputAction.search,
+            style: const TextStyle(color: AppColors.textPrimary),
+            decoration: InputDecoration(
+              hintText: 'Search songs',
+              hintStyle: const TextStyle(color: AppColors.textMuted),
+              prefixIcon: const Icon(
+                Icons.search_rounded,
+                color: AppColors.textSecondary,
+              ),
+              suffixIcon: searching
+                  ? IconButton(
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        color: AppColors.textSecondary,
+                      ),
+                      onPressed: () {
+                        _controller.clear();
+                        setState(() => _query = '');
+                      },
+                    )
+                  : null,
+              filled: true,
+              fillColor: AppColors.card,
+              contentPadding: const EdgeInsets.symmetric(vertical: 0),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(28),
+                borderSide: BorderSide.none,
+              ),
+            ),
           ),
+        ),
+        Expanded(
+          child: shown.isEmpty
+              ? const Center(
+                  child: Text(
+                    'No songs match your search.',
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
+                )
+              : ListView.builder(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  itemCount: shown.length,
+                  itemBuilder: (context, index) =>
+                      _SongTile(song: shown[index], queue: shown),
+                ),
         ),
       ],
     );
@@ -128,6 +203,8 @@ class _SongTile extends StatelessWidget {
     );
     return InkWell(
       onTap: () {
+        // Close the keyboard if the search bar is open.
+        FocusManager.instance.primaryFocus?.unfocus();
         // Play the song (if it is new) and open the Now Playing screen.
         context.read<PlayerBloc>().add(PlayerSongSelected(song, queue: queue));
         Navigator.of(context).push(

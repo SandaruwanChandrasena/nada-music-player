@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:volume_controller/volume_controller.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../bloc/player_bloc.dart';
@@ -157,7 +158,7 @@ class NowPlayingScreen extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 16),
-                        _VolumeBar(volume: state.volume),
+                        const _VolumeBar(),
                         const SizedBox(height: 24),
                       ],
                     ),
@@ -201,19 +202,71 @@ class _PlayPauseButton extends StatelessWidget {
   }
 }
 
-// Volume slider: small speaker, slider, big speaker.
-class _VolumeBar extends StatelessWidget {
-  const _VolumeBar({required this.volume});
+// Volume slider. It shows and changes the PHONE's media volume,
+// so it moves together with the phone's volume buttons.
+// Tap the small speaker on the left to mute. Tap it again to go back.
+class _VolumeBar extends StatefulWidget {
+  const _VolumeBar();
 
-  final double volume;
+  @override
+  State<_VolumeBar> createState() => _VolumeBarState();
+}
+
+class _VolumeBarState extends State<_VolumeBar> {
+  double _volume = 0.5;
+  // The volume before mute. Unmute goes back to it.
+  double _lastVolume = 0.5;
+
+  @override
+  void initState() {
+    super.initState();
+    final controller = VolumeController.instance;
+    // No Android volume pop-up when we move our own slider.
+    controller.showSystemUI = false;
+    // Called at start, and every time the phone volume changes
+    // (our slider or the phone's volume buttons).
+    controller.addListener((volume) {
+      if (!mounted) return;
+      setState(() {
+        _volume = volume;
+        if (volume > 0) _lastVolume = volume;
+      });
+    }, fetchInitialVolume: true);
+  }
+
+  @override
+  void dispose() {
+    VolumeController.instance.removeListener();
+    super.dispose();
+  }
+
+  void _setVolume(double volume) {
+    setState(() => _volume = volume);
+    VolumeController.instance.setVolume(volume);
+  }
+
+  // Speaker tapped: mute, or go back to the volume before mute.
+  void _toggleMute() {
+    if (_volume > 0) {
+      _lastVolume = _volume;
+      _setVolume(0);
+    } else {
+      _setVolume(_lastVolume > 0 ? _lastVolume : 0.5);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final muted = _volume == 0;
     return Row(
       children: [
-        Icon(
-          volume == 0 ? Icons.volume_off_rounded : Icons.volume_down_rounded,
-          color: AppColors.textSecondary,
+        // Speaker with a line through it = muted.
+        IconButton(
+          icon: Icon(
+            muted ? Icons.volume_off_rounded : Icons.volume_down_rounded,
+          ),
+          color: muted ? AppColors.primary : AppColors.textSecondary,
+          onPressed: _toggleMute,
         ),
         Expanded(
           child: SliderTheme(
@@ -225,16 +278,15 @@ class _VolumeBar extends StatelessWidget {
               trackHeight: 4,
             ),
             child: Slider(
-              value: volume,
+              value: _volume.clamp(0.0, 1.0).toDouble(),
               min: 0,
               max: 1,
-              onChanged: (value) => context
-                  .read<PlayerBloc>()
-                  .add(PlayerVolumeChanged(value)),
+              onChanged: _setVolume,
             ),
           ),
         ),
         const Icon(Icons.volume_up_rounded, color: AppColors.textSecondary),
+        const SizedBox(width: 12),
       ],
     );
   }

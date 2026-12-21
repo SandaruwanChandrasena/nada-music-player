@@ -91,7 +91,7 @@ class _SongList extends StatelessWidget {
                 ),
               ),
               Text(
-                '${songs.length} songs',
+                songs.length == 1 ? '1 song' : '${songs.length} songs',
                 style: const TextStyle(color: AppColors.textMuted),
               ),
             ],

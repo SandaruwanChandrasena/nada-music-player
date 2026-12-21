@@ -62,55 +62,86 @@ class MusicFoldersScreen extends StatelessWidget {
                               _folderName(b).toLowerCase(),
                             ));
 
-                  return BlocBuilder<FolderFilterBloc, FolderFilterState>(
-                    builder: (context, filterState) {
-                      return ListView.builder(
-                        itemCount: folders.length,
-                        itemBuilder: (context, index) {
-                          final folder = folders[index];
-                          return CheckboxListTile(
-                            value: filterState.isTicked(folder),
-                            onChanged: (_) => context
-                                .read<FolderFilterBloc>()
-                                .add(FolderToggled(folder)),
-                            activeColor: AppColors.primary,
-                            checkColor: AppColors.background,
-                            side: const BorderSide(
-                              color: AppColors.textMuted,
-                              width: 2,
-                            ),
-                            contentPadding:
-                                const EdgeInsets.symmetric(horizontal: 20),
-                            title: Text(
-                              _folderName(folder),
-                              style: const TextStyle(
-                                color: AppColors.textPrimary,
+                  return Column(
+                    children: [
+                      // Tick or untick every folder at once.
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () => context
+                                    .read<FolderFilterBloc>()
+                                    .add(const FolderAllTicked()),
+                                child: const Text('Tick all'),
                               ),
                             ),
-                            subtitle: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '${counts[folder]} songs',
-                                  style: const TextStyle(
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                                Text(
-                                  _shortPath(folder),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: AppColors.textMuted,
-                                  ),
-                                ),
-                              ],
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () => context
+                                    .read<FolderFilterBloc>()
+                                    .add(FolderAllUnticked(counts.keys.toSet())),
+                                child: const Text('Untick all'),
+                              ),
                             ),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: BlocBuilder<FolderFilterBloc, FolderFilterState>(
+                        builder: (context, filterState) {
+                          return ListView.builder(
+                            itemCount: folders.length,
+                            itemBuilder: (context, index) {
+                              final folder = folders[index];
+                              return CheckboxListTile(
+                                value: filterState.isTicked(folder),
+                                onChanged: (_) => context
+                                    .read<FolderFilterBloc>()
+                                    .add(FolderToggled(folder)),
+                                activeColor: AppColors.primary,
+                                checkColor: AppColors.background,
+                                side: const BorderSide(
+                                  color: AppColors.textMuted,
+                                  width: 2,
+                                ),
+                                contentPadding:
+                                    const EdgeInsets.symmetric(horizontal: 20),
+                                title: Text(
+                                  _folderName(folder),
+                                  style: const TextStyle(
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                                subtitle: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      counts[folder] == 1 ? '1 song' : '${counts[folder]} songs',
+                                      style: const TextStyle(
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                    Text(
+                                      _shortPath(folder),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: AppColors.textMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
                           );
                         },
-                      );
-                    },
+                        ),
+                      ),
+                    ],
                   );
                 },
               ),

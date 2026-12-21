@@ -156,7 +156,9 @@ class NowPlayingScreen extends StatelessWidget {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 40),
+                        const SizedBox(height: 16),
+                        _VolumeBar(volume: state.volume),
+                        const SizedBox(height: 24),
                       ],
                     ),
                   );
@@ -195,6 +197,45 @@ class _PlayPauseButton extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+// Volume slider: small speaker, slider, big speaker.
+class _VolumeBar extends StatelessWidget {
+  const _VolumeBar({required this.volume});
+
+  final double volume;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(
+          volume == 0 ? Icons.volume_off_rounded : Icons.volume_down_rounded,
+          color: AppColors.textSecondary,
+        ),
+        Expanded(
+          child: SliderTheme(
+            data: SliderTheme.of(context).copyWith(
+              activeTrackColor: AppColors.primary,
+              inactiveTrackColor: AppColors.textMuted.withAlpha(80),
+              thumbColor: AppColors.primary,
+              overlayColor: AppColors.primary.withAlpha(40),
+              trackHeight: 4,
+            ),
+            child: Slider(
+              value: volume,
+              min: 0,
+              max: 1,
+              onChanged: (value) => context
+                  .read<PlayerBloc>()
+                  .add(PlayerVolumeChanged(value)),
+            ),
+          ),
+        ),
+        const Icon(Icons.volume_up_rounded, color: AppColors.textSecondary),
+      ],
     );
   }
 }

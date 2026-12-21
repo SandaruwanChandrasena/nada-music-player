@@ -85,6 +85,16 @@ class PlayerStopRequested extends PlayerEvent {
   const PlayerStopRequested();
 }
 
+// The volume slider was moved. volume goes from 0.0 (silent) to 1.0 (full).
+class PlayerVolumeChanged extends PlayerEvent {
+  const PlayerVolumeChanged(this.volume);
+
+  final double volume;
+
+  @override
+  List<Object?> get props => [volume];
+}
+
 // The Bloc sends this to itself when the audio player starts or stops.
 class _PlayerPlayingChanged extends PlayerEvent {
   const _PlayerPlayingChanged(this.isPlaying);
@@ -130,6 +140,7 @@ class PlayerState extends Equatable {
     this.isPlaying = false,
     this.position = Duration.zero,
     this.duration = Duration.zero,
+    this.volume = 1.0,
   });
 
   final Song? currentSong;
@@ -139,6 +150,8 @@ class PlayerState extends Equatable {
   final bool isPlaying;
   final Duration position;
   final Duration duration;
+  // The app's volume: 0.0 to 1.0. It works on top of the phone volume.
+  final double volume;
 
   // Is there a song after this one in the queue?
   bool get hasNext {
@@ -158,6 +171,7 @@ class PlayerState extends Equatable {
     bool? isPlaying,
     Duration? position,
     Duration? duration,
+    double? volume,
   }) {
     return PlayerState(
       currentSong: currentSong,
@@ -167,12 +181,22 @@ class PlayerState extends Equatable {
       isPlaying: isPlaying ?? this.isPlaying,
       position: position ?? this.position,
       duration: duration ?? this.duration,
+      volume: volume ?? this.volume,
     );
   }
 
   @override
   List<Object?> get props =>
-      [currentSong, queue, isShuffleOn, repeatMode, isPlaying, position, duration];
+      [
+        currentSong,
+        queue,
+        isShuffleOn,
+        repeatMode,
+        isPlaying,
+        position,
+        duration,
+        volume,
+      ];
 }
 
 // BLOC = gets events, controls the audio player, sends a new state.
@@ -187,6 +211,7 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
     on<PlayerRepeatToggled>(_onRepeatToggled);
     on<PlayerPreviousRequested>(_onPreviousRequested);
     on<PlayerStopRequested>(_onStopRequested);
+    on<PlayerVolumeChanged>(_onVolumeChanged);
     on<_PlayerPlayingChanged>(_onPlayingChanged);
     on<_PlayerPositionChanged>(_onPositionChanged);
     on<_PlayerSongFinished>(_onSongFinished);
@@ -269,6 +294,7 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
       isShuffleOn: state.isShuffleOn,
       repeatMode: state.repeatMode,
       duration: song.duration,
+      volume: state.volume,
     ));
     // Tell the notification which song this is.
     _handler.mediaItem.add(MediaItem(
@@ -294,6 +320,7 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
         emit(PlayerState(
           isShuffleOn: state.isShuffleOn,
           repeatMode: state.repeatMode,
+          volume: state.volume,
         ));
       }
     }
@@ -412,7 +439,18 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
     emit(PlayerState(
       isShuffleOn: state.isShuffleOn,
       repeatMode: state.repeatMode,
+      volume: state.volume,
     ));
+  }
+
+  // Set the app volume. The audio player makes the sound louder or softer.
+  void _onVolumeChanged(
+    PlayerVolumeChanged event,
+    Emitter<PlayerState> emit,
+  ) {
+    final volume = event.volume.clamp(0.0, 1.0).toDouble();
+    _player.setVolume(volume);
+    emit(state.copyWith(volume: volume));
   }
 
   void _onPlayPauseToggled(

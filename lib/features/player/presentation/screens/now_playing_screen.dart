@@ -161,12 +161,8 @@ class NowPlayingScreen extends StatelessWidget {
                         const SizedBox(height: 16),
                         const _VolumeBar(),
                         const SizedBox(height: 12),
-                        // Opens the sleep timer sheet.
-                        OutlinedButton.icon(
-                          onPressed: () => showSleepTimerSheet(context),
-                          icon: const Icon(Icons.bedtime_outlined),
-                          label: const Text('Sleep timer'),
-                        ),
+                        // Opens the sleep timer. Shows the stop time.
+                        const SleepTimerButton(),
                         const SizedBox(height: 16),
                       ],
                     ),

@@ -1,24 +1,65 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../bloc/sleep_timer_cubit.dart';
 
-// Opens the sleep timer sheet from the bottom of the screen.
-Future<void> showSleepTimerSheet(BuildContext context) {
-  return showModalBottomSheet<void>(
-    context: context,
-    // Lets the sheet move up when the keyboard opens.
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: AppColors.surface,
-    builder: (_) => const _SleepTimerSheet(),
+// "10:30 PM"
+String _clockText(BuildContext context, DateTime time) {
+  return MaterialLocalizations.of(context).formatTimeOfDay(
+    TimeOfDay.fromDateTime(time),
+    alwaysUse24HourFormat: false,
   );
 }
 
-// Quick buttons, a roller (tap the middle number to type), Start, and
-// "Music will stop at ..." while a timer is running.
+// The button on Now Playing. It shows the stop time while one is set.
+class SleepTimerButton extends StatelessWidget {
+  const SleepTimerButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<SleepTimerCubit, SleepTimerState>(
+      builder: (context, timer) {
+        final endsAt = timer.endsAt;
+        return OutlinedButton.icon(
+          onPressed: () => _openSheet(context),
+          icon: const Icon(Icons.bedtime_outlined),
+          label: Text(
+            endsAt == null
+                ? 'Sleep timer'
+                : 'Stops ${_clockText(context, endsAt)}',
+          ),
+        );
+      },
+    );
+  }
+
+  // Opens the sheet. After "Set" it closes and a message shows.
+  Future<void> _openSheet(BuildContext context) async {
+    final cubit = context.read<SleepTimerCubit>();
+    final messenger = ScaffoldMessenger.of(context);
+
+    final picked = await showModalBottomSheet<DateTime>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: AppColors.surface,
+      builder: (_) => const _SleepTimerSheet(),
+    );
+
+    // null = the sheet was closed without "Set".
+    if (picked == null || !context.mounted) return;
+    cubit.startAt(picked);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('Music will stop at ${_clockText(context, picked)}'),
+      ),
+    );
+  }
+}
+
+// Three scroll wheels: hour, minute, AM / PM.
 class _SleepTimerSheet extends StatefulWidget {
   const _SleepTimerSheet();
 
@@ -27,109 +68,64 @@ class _SleepTimerSheet extends StatefulWidget {
 }
 
 class _SleepTimerSheetState extends State<_SleepTimerSheet> {
-  static const int _maxMinutes = 180;
-  static const double _itemHeight = 40;
-  static const double _rollerHeight = _itemHeight * 5;
-  static const List<int> _quickTimes = [15, 30, 45, 60];
+  static const double _itemHeight = 48;
 
-  int _minutes = 25; // the number picked on the roller or typed
-  bool _isTyping = false;
-  late FixedExtentScrollController _roller;
-  final TextEditingController _text = TextEditingController();
+  late int _hourIndex; // 0 to 11 means 1 to 12
+  late int _minute; // 0 to 59
+  late int _period; // 0 = AM, 1 = PM
+
+  late final FixedExtentScrollController _hourWheel;
+  late final FixedExtentScrollController _minuteWheel;
+  late final FixedExtentScrollController _periodWheel;
 
   @override
   void initState() {
     super.initState();
-    // If a timer is running, start the roller at the time left.
-    final timer = context.read<SleepTimerCubit>().state;
-    if (timer.isActive) {
-      final left = (timer.remaining.inSeconds / 60).ceil();
-      _minutes = left.clamp(1, _maxMinutes).toInt();
-    }
-    // Item 0 is "1 min", so the index is minutes - 1.
-    _roller = FixedExtentScrollController(initialItem: _minutes - 1);
+    // Start at the set time, or 30 minutes from now.
+    final start = context.read<SleepTimerCubit>().state.endsAt ??
+        DateTime.now().add(const Duration(minutes: 30));
+    final hour12 = start.hour % 12 == 0 ? 12 : start.hour % 12;
+    _hourIndex = hour12 - 1;
+    _minute = start.minute;
+    _period = start.hour < 12 ? 0 : 1;
+
+    _hourWheel = FixedExtentScrollController(initialItem: _hourIndex);
+    _minuteWheel = FixedExtentScrollController(initialItem: _minute);
+    _periodWheel = FixedExtentScrollController(initialItem: _period);
   }
 
   @override
   void dispose() {
-    _roller.dispose();
-    _text.dispose();
+    _hourWheel.dispose();
+    _minuteWheel.dispose();
+    _periodWheel.dispose();
     super.dispose();
   }
 
-  // Middle number tapped: show a text box and the number keyboard.
-  void _startTyping() {
-    _text.text = '$_minutes';
-    // Select all, so typing replaces the old number.
-    _text.selection = TextSelection(
-      baseOffset: 0,
-      extentOffset: _text.text.length,
-    );
-    setState(() => _isTyping = true);
-  }
-
-  // Back to the roller, showing the current number.
-  void _stopTyping() {
-    if (!_isTyping) return;
-    _roller.dispose();
-    _roller = FixedExtentScrollController(initialItem: _minutes - 1);
-    setState(() => _isTyping = false);
-  }
-
-  void _onTyped(String value) {
-    final number = int.tryParse(value);
-    if (number == null) return; // empty box: keep the old number
-    _minutes = number.clamp(1, _maxMinutes).toInt();
-  }
-
-  void _onRollerTap(TapUpDetails details) {
-    // How many rows above or below the middle was the tap?
-    final rows =
-        ((details.localPosition.dy - _rollerHeight / 2) / _itemHeight).round();
-    if (rows == 0) {
-      _startTyping();
-      return;
+  // The next time the clock shows the picked values, at second 0.
+  DateTime _pickedTime() {
+    final hour12 = _hourIndex + 1;
+    final hour24 = (hour12 % 12) + (_period == 1 ? 12 : 0);
+    final now = DateTime.now();
+    var time = DateTime(now.year, now.month, now.day, hour24, _minute);
+    // Already passed today: use tomorrow.
+    if (!time.isAfter(now)) {
+      time = DateTime(now.year, now.month, now.day + 1, hour24, _minute);
     }
-    final item = (_minutes - 1 + rows).clamp(0, _maxMinutes - 1).toInt();
-    _roller.animateToItem(
-      item,
-      duration: const Duration(milliseconds: 200),
-      curve: Curves.easeOut,
-    );
-  }
-
-  void _start() {
-    _stopTyping();
-    context.read<SleepTimerCubit>().start(Duration(minutes: _minutes));
-  }
-
-  // A quick button: move the roller there and start at once.
-  void _startQuick(int minutes) {
-    if (_isTyping) {
-      _minutes = minutes;
-      _stopTyping();
-    } else {
-      _roller.jumpToItem(minutes - 1);
-      setState(() => _minutes = minutes);
-    }
-    context.read<SleepTimerCubit>().start(Duration(minutes: minutes));
+    return time;
   }
 
   @override
   Widget build(BuildContext context) {
+    final isActive = context.watch<SleepTimerCubit>().state.isActive;
+
     return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        24,
-        20,
-        24,
-        // Space for the keyboard.
-        24 + MediaQuery.viewInsetsOf(context).bottom,
-      ),
+      padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Text(
-            'Sleep timer',
+            'Stop music at',
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w600,
@@ -137,164 +133,101 @@ class _SleepTimerSheetState extends State<_SleepTimerSheet> {
             ),
           ),
           const SizedBox(height: 16),
-          Row(
-            children: [
-              for (final time in _quickTimes)
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: _QuickButton(
-                      minutes: time,
-                      isPicked: time == _minutes,
-                      onTap: () => _startQuick(time),
-                    ),
+          SizedBox(
+            height: _itemHeight * 3,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                // The box behind the picked time.
+                Container(
+                  height: _itemHeight,
+                  decoration: BoxDecoration(
+                    color: AppColors.card,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.primary),
                   ),
                 ),
-            ],
+                Row(
+                  children: [
+                    _wheel(
+                      controller: _hourWheel,
+                      labels: [for (var h = 1; h <= 12; h++) '$h'],
+                      picked: _hourIndex,
+                      onPicked: (i) => _hourIndex = i,
+                      loops: true,
+                    ),
+                    _wheel(
+                      controller: _minuteWheel,
+                      labels: [
+                        for (var m = 0; m < 60; m++)
+                          m.toString().padLeft(2, '0'),
+                      ],
+                      picked: _minute,
+                      onPicked: (i) => _minute = i,
+                      loops: true,
+                    ),
+                    _wheel(
+                      controller: _periodWheel,
+                      labels: const ['AM', 'PM'],
+                      picked: _period,
+                      onPicked: (i) => _period = i,
+                      loops: false,
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 16),
-          SizedBox(
-            height: _rollerHeight,
-            child: _isTyping ? _buildTextBox() : _buildRoller(),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(_pickedTime()),
+            child: const Text('Set'),
           ),
-          const SizedBox(height: 16),
-          FilledButton(onPressed: _start, child: const Text('Start')),
-          // Only this part changes while the timer counts down.
-          BlocBuilder<SleepTimerCubit, SleepTimerState>(
-            builder: (context, timer) {
-              final endsAt = timer.endsAt;
-              if (endsAt == null) return const SizedBox.shrink();
-              // Like "4:30 PM", or "16:30" if the phone uses 24 hours.
-              final stopTime =
-                  MaterialLocalizations.of(context).formatTimeOfDay(
-                TimeOfDay.fromDateTime(endsAt),
-                alwaysUse24HourFormat:
-                    MediaQuery.alwaysUse24HourFormatOf(context),
-              );
-              return Column(
-                children: [
-                  const SizedBox(height: 12),
-                  Text(
-                    'Music will stop at $stopTime',
-                    style: const TextStyle(color: AppColors.textSecondary),
-                  ),
-                  TextButton(
-                    onPressed: () => context.read<SleepTimerCubit>().cancel(),
-                    child: const Text('Turn off'),
-                  ),
-                ],
-              );
-            },
-          ),
+          if (isActive)
+            TextButton(
+              onPressed: () {
+                context.read<SleepTimerCubit>().cancel();
+                Navigator.of(context).pop();
+              },
+              child: const Text('Turn off'),
+            ),
         ],
       ),
     );
   }
 
-  // The scroll wheel, with a teal box around the middle number.
-  Widget _buildRoller() {
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        Container(
-          width: 160,
-          height: _itemHeight,
-          decoration: BoxDecoration(
-            color: AppColors.card,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: AppColors.primary),
-          ),
-        ),
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapUp: _onRollerTap,
-          child: ListWheelScrollView.useDelegate(
-            controller: _roller,
-            itemExtent: _itemHeight,
-            physics: const FixedExtentScrollPhysics(),
-            onSelectedItemChanged: (index) =>
-                setState(() => _minutes = index + 1),
-            childDelegate: ListWheelChildBuilderDelegate(
-              childCount: _maxMinutes,
-              builder: (context, index) {
-                final isMiddle = index + 1 == _minutes;
-                return Center(
-                  child: Text(
-                    isMiddle ? '${index + 1} min' : '${index + 1}',
-                    style: TextStyle(
-                      fontSize: isMiddle ? 20 : 16,
-                      color: isMiddle ? AppColors.glow : AppColors.textMuted,
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // Shown after tapping the middle number.
-  Widget _buildTextBox() {
-    return Center(
-      child: SizedBox(
-        width: 160,
-        child: TextField(
-          controller: _text,
-          autofocus: true,
-          textAlign: TextAlign.center,
-          keyboardType: TextInputType.number,
-          textInputAction: TextInputAction.done,
-          // Numbers only, up to 3 digits.
-          inputFormatters: [
-            FilteringTextInputFormatter.digitsOnly,
-            LengthLimitingTextInputFormatter(3),
-          ],
-          style: const TextStyle(fontSize: 24, color: AppColors.glow),
-          decoration: const InputDecoration(
-            suffixText: 'min',
-            helperText: '1 to 180',
-          ),
-          onChanged: _onTyped,
-          onSubmitted: (_) => _stopTyping(),
-        ),
-      ),
-    );
-  }
-}
-
-// One of the 15 / 30 / 45 / 60 buttons. Teal when its number is picked.
-class _QuickButton extends StatelessWidget {
-  const _QuickButton({
-    required this.minutes,
-    required this.isPicked,
-    required this.onTap,
-  });
-
-  final int minutes;
-  final bool isPicked;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: isPicked ? AppColors.primary : AppColors.card,
-      borderRadius: BorderRadius.circular(10),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
+  // One wheel. loops = after the last number comes the first again.
+  Widget _wheel({
+    required FixedExtentScrollController controller,
+    required List<String> labels,
+    required int picked,
+    required void Function(int) onPicked,
+    required bool loops,
+  }) {
+    final items = [
+      for (var i = 0; i < labels.length; i++)
+        Center(
           child: Text(
-            '$minutes',
-            textAlign: TextAlign.center,
+            labels[i],
             style: TextStyle(
-              // Text on teal is dark.
-              color: isPicked ? AppColors.background : AppColors.textPrimary,
+              fontSize: i == picked ? 26 : 18,
+              color: i == picked ? AppColors.glow : AppColors.textMuted,
             ),
           ),
         ),
+    ];
+
+    return Expanded(
+      child: ListWheelScrollView.useDelegate(
+        controller: controller,
+        itemExtent: _itemHeight,
+        physics: const FixedExtentScrollPhysics(),
+        // % keeps the number inside the list on a looping wheel.
+        onSelectedItemChanged: (index) =>
+            setState(() => onPicked(index % labels.length)),
+        childDelegate: loops
+            ? ListWheelChildLoopingListDelegate(children: items)
+            : ListWheelChildListDelegate(children: items),
       ),
     );
   }

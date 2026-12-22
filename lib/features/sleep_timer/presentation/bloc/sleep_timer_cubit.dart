@@ -4,38 +4,37 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 // STATE = what the screen needs to know about the sleep timer.
-// endsAt = the time the music should stop. null = no timer is running.
-// remaining = how much time is left.
+// endsAt = the clock time the music should stop. null = not set.
 class SleepTimerState extends Equatable {
-  const SleepTimerState({this.endsAt, this.remaining = Duration.zero});
+  const SleepTimerState({this.endsAt});
 
   final DateTime? endsAt;
-  final Duration remaining;
 
-  // true while a timer is running.
+  // true while a stop time is set.
   bool get isActive => endsAt != null;
 
   @override
-  List<Object?> get props => [endsAt, remaining];
+  List<Object?> get props => [endsAt];
 }
 
 // CUBIT = a small Bloc. It has no events. The screen calls its functions
-// (start, cancel) directly, and the Cubit sends a new state.
+// (startAt, cancel) directly, and the Cubit sends a new state.
 class SleepTimerCubit extends Cubit<SleepTimerState> {
-  // onFinished runs when the time is up. app.dart makes it pause the music.
+  // onFinished runs when the time comes. app.dart makes it pause the music.
   SleepTimerCubit({required this.onFinished}) : super(const SleepTimerState());
 
   final void Function() onFinished;
   Timer? _ticker;
 
-  // Start (or restart) the timer, for example 15 minutes.
-  void start(Duration length) {
+  // Stop the music at this clock time.
+  void startAt(DateTime endsAt) {
     _ticker?.cancel();
-    emit(SleepTimerState(
-      endsAt: DateTime.now().add(length),
-      remaining: length,
-    ));
-    _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+    emit(SleepTimerState(endsAt: endsAt));
+    // Look at the phone clock twice a second.
+    _ticker = Timer.periodic(
+      const Duration(milliseconds: 500),
+      (_) => _checkClock(),
+    );
   }
 
   // Turn the timer off.
@@ -45,18 +44,12 @@ class SleepTimerCubit extends Cubit<SleepTimerState> {
     emit(const SleepTimerState());
   }
 
-  // Runs every second. We compare with the clock, so the time stays correct
-  // even if one tick comes late.
-  void _tick() {
+  void _checkClock() {
     final endsAt = state.endsAt;
     if (endsAt == null) return;
-    final left = endsAt.difference(DateTime.now());
-    if (left <= Duration.zero) {
-      cancel();
-      onFinished();
-    } else {
-      emit(SleepTimerState(endsAt: endsAt, remaining: left));
-    }
+    if (DateTime.now().isBefore(endsAt)) return;
+    cancel();
+    onFinished();
   }
 
   @override

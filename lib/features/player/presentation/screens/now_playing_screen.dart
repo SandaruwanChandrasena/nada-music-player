@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:volume_controller/volume_controller.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../sleep_timer/presentation/widgets/sleep_timer_sheet.dart';
 import '../bloc/player_bloc.dart';
 
 // Big player screen: cover, title, artist, seek bar, previous / play / next.
@@ -159,7 +160,14 @@ class NowPlayingScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 16),
                         const _VolumeBar(),
-                        const SizedBox(height: 24),
+                        const SizedBox(height: 12),
+                        // Opens the sleep timer sheet.
+                        OutlinedButton.icon(
+                          onPressed: () => showSleepTimerSheet(context),
+                          icon: const Icon(Icons.bedtime_outlined),
+                          label: const Text('Sleep timer'),
+                        ),
+                        const SizedBox(height: 16),
                       ],
                     ),
                   );

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -43,6 +45,7 @@ class SleepTimerButton extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      showDragHandle: true,
       backgroundColor: AppColors.surface,
       builder: (_) => const _SleepTimerSheet(),
     );
@@ -59,7 +62,8 @@ class SleepTimerButton extends StatelessWidget {
   }
 }
 
-// Three scroll wheels: hour, minute, AM / PM.
+// The sheet: the set time (if any), three wheels, time left and the button.
+// No timer: the wheels show the phone's time. Timer on: they show the set time.
 class _SleepTimerSheet extends StatefulWidget {
   const _SleepTimerSheet();
 
@@ -78,24 +82,49 @@ class _SleepTimerSheetState extends State<_SleepTimerSheet> {
   late final FixedExtentScrollController _minuteWheel;
   late final FixedExtentScrollController _periodWheel;
 
+  // true after the user moves a wheel.
+  bool _scrolled = false;
+  // Refreshes the sheet every second, so "Stops in ..." stays right.
+  Timer? _refresh;
+
   @override
   void initState() {
     super.initState();
-    // Start at the set time, or 30 minutes from now.
-    final start = context.read<SleepTimerCubit>().state.endsAt ??
-        DateTime.now().add(const Duration(minutes: 30));
-    final hour12 = start.hour % 12 == 0 ? 12 : start.hour % 12;
-    _hourIndex = hour12 - 1;
-    _minute = start.minute;
-    _period = start.hour < 12 ? 0 : 1;
+    // Start at the set time, or at the phone's time now.
+    _pick(context.read<SleepTimerCubit>().state.endsAt ?? DateTime.now());
 
     _hourWheel = FixedExtentScrollController(initialItem: _hourIndex);
     _minuteWheel = FixedExtentScrollController(initialItem: _minute);
     _periodWheel = FixedExtentScrollController(initialItem: _period);
+
+    _refresh = Timer.periodic(const Duration(seconds: 1), (_) => _onSecond());
+  }
+
+  // Remember this clock time as the picked one.
+  void _pick(DateTime time) {
+    final hour12 = time.hour % 12 == 0 ? 12 : time.hour % 12;
+    _hourIndex = hour12 - 1;
+    _minute = time.minute;
+    _period = time.hour < 12 ? 0 : 1;
+  }
+
+  // While the user has not moved a wheel, the wheels follow the phone's clock.
+  void _onSecond() {
+    if (!mounted) return;
+    final isActive = context.read<SleepTimerCubit>().state.isActive;
+    final now = DateTime.now();
+    if (!isActive && !_scrolled && now.minute != _minute) {
+      _pick(now);
+      _hourWheel.jumpToItem(_hourIndex);
+      _minuteWheel.jumpToItem(_minute);
+      _periodWheel.jumpToItem(_period);
+    }
+    setState(() {});
   }
 
   @override
   void dispose() {
+    _refresh?.cancel();
     _hourWheel.dispose();
     _minuteWheel.dispose();
     _periodWheel.dispose();
@@ -115,24 +144,56 @@ class _SleepTimerSheetState extends State<_SleepTimerSheet> {
     return time;
   }
 
+  // "Stops in 25 min" or "Stops in 4 h 9 min".
+  String _timeLeftText(DateTime time) {
+    final total = (time.difference(DateTime.now()).inSeconds / 60).ceil();
+    final hours = total ~/ 60;
+    final minutes = total % 60;
+    if (hours == 0) return 'Stops in $minutes min';
+    return 'Stops in $hours h $minutes min';
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isActive = context.watch<SleepTimerCubit>().state.isActive;
+    final endsAt = context.watch<SleepTimerCubit>().state.endsAt;
+    final picked = _pickedTime();
+    final now = DateTime.now();
+    // The wheels show this very minute: there is nothing to set yet.
+    final isNow = picked.hour == now.hour && picked.minute == now.minute;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'Stop music at',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary,
-            ),
+          const Row(
+            children: [
+              Icon(Icons.bedtime_outlined, color: AppColors.primary),
+              SizedBox(width: 8),
+              Text(
+                'Sleep timer',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 16),
+          // Timer on: show the set time and "Turn off".
+          if (endsAt != null) ...[
+            _buildActiveCard(endsAt),
+            const SizedBox(height: 16),
+          ],
+          const Row(
+            children: [
+              _WheelName('Hour'),
+              _WheelName('Minute'),
+              _WheelName('AM / PM'),
+            ],
+          ),
+          const SizedBox(height: 4),
           SizedBox(
             height: _itemHeight * 3,
             child: Stack(
@@ -147,50 +208,103 @@ class _SleepTimerSheetState extends State<_SleepTimerSheet> {
                     border: Border.all(color: AppColors.primary),
                   ),
                 ),
-                Row(
-                  children: [
-                    _wheel(
-                      controller: _hourWheel,
-                      labels: [for (var h = 1; h <= 12; h++) '$h'],
-                      picked: _hourIndex,
-                      onPicked: (i) => _hourIndex = i,
-                      loops: true,
-                    ),
-                    _wheel(
-                      controller: _minuteWheel,
-                      labels: [
-                        for (var m = 0; m < 60; m++)
-                          m.toString().padLeft(2, '0'),
-                      ],
-                      picked: _minute,
-                      onPicked: (i) => _minute = i,
-                      loops: true,
-                    ),
-                    _wheel(
-                      controller: _periodWheel,
-                      labels: const ['AM', 'PM'],
-                      picked: _period,
-                      onPicked: (i) => _period = i,
-                      loops: false,
-                    ),
-                  ],
+                // A finger on a wheel stops it following the phone's clock.
+                Listener(
+                  onPointerDown: (_) => _scrolled = true,
+                  child: Row(
+                    children: [
+                      _wheel(
+                        controller: _hourWheel,
+                        labels: [for (var h = 1; h <= 12; h++) '$h'],
+                        picked: _hourIndex,
+                        onPicked: (i) => _hourIndex = i,
+                        loops: true,
+                      ),
+                      _wheel(
+                        controller: _minuteWheel,
+                        labels: [
+                          for (var m = 0; m < 60; m++)
+                            m.toString().padLeft(2, '0'),
+                        ],
+                        picked: _minute,
+                        onPicked: (i) => _minute = i,
+                        loops: true,
+                      ),
+                      _wheel(
+                        controller: _periodWheel,
+                        labels: const ['AM', 'PM'],
+                        picked: _period,
+                        onPicked: (i) => _period = i,
+                        loops: false,
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
+          const SizedBox(height: 12),
+          Text(
+            isNow ? 'Scroll to a later time' : _timeLeftText(picked),
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.textSecondary),
+          ),
           const SizedBox(height: 16),
           FilledButton(
-            onPressed: () => Navigator.of(context).pop(_pickedTime()),
-            child: const Text('Set'),
-          ),
-          if (isActive)
-            TextButton(
-              onPressed: () {
-                context.read<SleepTimerCubit>().cancel();
-                Navigator.of(context).pop();
-              },
-              child: const Text('Turn off'),
+            // null = the button is grey and off.
+            onPressed: isNow
+                ? null
+                : () => Navigator.of(context).pop(_pickedTime()),
+            style: FilledButton.styleFrom(
+              padding: const EdgeInsets.symmetric(vertical: 14),
             ),
+            child: Text(endsAt == null ? 'Set timer' : 'Change time'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // The card at the top while a timer is on.
+  Widget _buildActiveCard(DateTime endsAt) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.primary),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Music stops at',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                Text(
+                  _clockText(context, endsAt),
+                  style: const TextStyle(fontSize: 22, color: AppColors.glow),
+                ),
+              ],
+            ),
+          ),
+          OutlinedButton(
+            onPressed: () {
+              context.read<SleepTimerCubit>().cancel();
+              Navigator.of(context).pop();
+            },
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.error,
+              side: const BorderSide(color: AppColors.error),
+            ),
+            child: const Text('Turn off'),
+          ),
         ],
       ),
     );
@@ -228,6 +342,23 @@ class _SleepTimerSheetState extends State<_SleepTimerSheet> {
         childDelegate: loops
             ? ListWheelChildLoopingListDelegate(children: items)
             : ListWheelChildListDelegate(children: items),
+      ),
+    );
+  }
+}
+// The small name above a wheel.
+class _WheelName extends StatelessWidget {
+  const _WheelName(this.name);
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Text(
+        name,
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
       ),
     );
   }

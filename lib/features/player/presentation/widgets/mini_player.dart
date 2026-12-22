@@ -5,59 +5,64 @@ import '../../../../core/theme/app_colors.dart';
 import '../bloc/player_bloc.dart';
 import '../screens/now_playing_screen.dart';
 
-// Small player bar at the bottom of the screen.
+// Small floating player above the bottom bar.
 // Shows the current song. Hidden when nothing is playing.
-// Tap the bar to open the Now Playing screen.
+// Tap the card to open the Now Playing screen.
 class MiniPlayer extends StatelessWidget {
   const MiniPlayer({super.key});
 
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<PlayerBloc, PlayerState>(
-      // Rebuild only when the song or play / pause changes.
-      // Not on every position tick (that is many times a second).
+      // Rebuild only when the song or a button changes.
+      // Not on every position tick (only the ring needs that).
       buildWhen: (before, after) =>
           before.currentSong != after.currentSong ||
-          before.isPlaying != after.isPlaying,
+          before.isPlaying != after.isPlaying ||
+          before.hasNext != after.hasNext,
       builder: (context, state) {
         final song = state.currentSong;
         if (song == null) return const SizedBox.shrink();
 
-        return Material(
-          color: AppColors.surface,
-          child: SafeArea(
-            top: false,
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+          child: Material(
+            color: AppColors.card,
+            shape: const StadiumBorder(),
+            // Keeps the tap effect inside the round card.
+            clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) => const NowPlayingScreen(),
                 ),
               ),
-              child: Container(
-                height: 64,
-                padding: const EdgeInsets.only(left: 16, right: 8),
-                decoration: const BoxDecoration(
-                  border: Border(top: BorderSide(color: AppColors.divider)),
-                ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 8, 6, 8),
                 child: Row(
                   children: [
-                    // Cover: teal tile with a music note.
+                    // Round cover, like a small disc.
                     Container(
-                      width: 44,
-                      height: 44,
+                      width: 46,
+                      height: 46,
                       decoration: BoxDecoration(
+                        shape: BoxShape.circle,
                         gradient: AppColors.artworkFallbackGradient,
-                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: AppColors.background,
+                          width: 4,
+                        ),
                       ),
                       child: const Icon(
                         Icons.music_note_rounded,
-                        color: AppColors.primary,
+                        size: 20,
+                        color: AppColors.glow,
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
@@ -74,7 +79,7 @@ class MiniPlayer extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontSize: 13,
+                              fontSize: 12,
                               color: AppColors.textSecondary,
                             ),
                           ),
@@ -82,16 +87,27 @@ class MiniPlayer extends StatelessWidget {
                       ),
                     ),
                     IconButton(
-                      iconSize: 32,
-                      color: AppColors.primary,
-                      icon: Icon(
-                        state.isPlaying
-                            ? Icons.pause_rounded
-                            : Icons.play_arrow_rounded,
-                      ),
+                      tooltip: 'Previous',
+                      visualDensity: VisualDensity.compact,
+                      color: AppColors.textPrimary,
+                      icon: const Icon(Icons.skip_previous_rounded),
                       onPressed: () => context
                           .read<PlayerBloc>()
-                          .add(const PlayerPlayPauseToggled()),
+                          .add(const PlayerPreviousRequested()),
+                    ),
+                    _PlayRing(isPlaying: state.isPlaying),
+                    IconButton(
+                      tooltip: 'Next',
+                      visualDensity: VisualDensity.compact,
+                      color: AppColors.textPrimary,
+                      disabledColor: AppColors.textMuted,
+                      icon: const Icon(Icons.skip_next_rounded),
+                      // Grey and off on the last song.
+                      onPressed: state.hasNext
+                          ? () => context
+                              .read<PlayerBloc>()
+                              .add(const PlayerNextRequested())
+                          : null,
                     ),
                   ],
                 ),
@@ -100,6 +116,57 @@ class MiniPlayer extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+// Play / pause button with a ring that shows how much of the song has played.
+class _PlayRing extends StatelessWidget {
+  const _PlayRing({required this.isPlaying});
+
+  final bool isPlaying;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: isPlaying ? 'Pause' : 'Play',
+      padding: EdgeInsets.zero,
+      onPressed: () =>
+          context.read<PlayerBloc>().add(const PlayerPlayPauseToggled()),
+      icon: SizedBox(
+        width: 40,
+        height: 40,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            // Only the ring is redrawn while the song plays.
+            SizedBox.expand(
+              child: BlocBuilder<PlayerBloc, PlayerState>(
+                buildWhen: (before, after) =>
+                    before.position != after.position ||
+                    before.duration != after.duration,
+                builder: (context, state) {
+                  final total = state.duration.inMilliseconds;
+                  final done = total > 0
+                      ? state.position.inMilliseconds / total
+                      : 0.0;
+                  return CircularProgressIndicator(
+                    value: done.clamp(0.0, 1.0).toDouble(),
+                    strokeWidth: 3,
+                    color: AppColors.primary,
+                    backgroundColor: AppColors.divider,
+                  );
+                },
+              ),
+            ),
+            Icon(
+              isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+              size: 24,
+              color: AppColors.textPrimary,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

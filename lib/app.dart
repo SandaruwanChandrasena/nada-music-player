@@ -12,6 +12,7 @@ import 'features/shell/main_shell.dart';
 import 'features/player/presentation/bloc/player_bloc.dart';
 import 'features/settings/data/folder_filter_storage.dart';
 import 'features/settings/presentation/bloc/folder_filter_bloc.dart';
+import 'features/sleep_timer/presentation/bloc/sleep_timer_cubit.dart';
 
 class NadaApp extends StatelessWidget {
   const NadaApp({super.key, required this.audioHandler});
@@ -31,6 +32,18 @@ class NadaApp extends StatelessWidget {
           ),
           // Plays the music. Lives as long as the app.
           BlocProvider<PlayerBloc>(create: (_) => PlayerBloc(audioHandler)),
+          // Sleep timer. When the time is up, it pauses the music.
+          BlocProvider<SleepTimerCubit>(
+            create: (context) => SleepTimerCubit(
+              onFinished: () {
+                final player = context.read<PlayerBloc>();
+                // The toggle event pauses a playing song. Do nothing if paused.
+                if (player.state.isPlaying) {
+                  player.add(const PlayerPlayPauseToggled());
+                }
+              },
+            ),
+          ),
           // Remembers which music folders are ticked. Loads the saved choice at start.
           BlocProvider<FolderFilterBloc>(
             create: (_) => FolderFilterBloc(FolderFilterStorage())

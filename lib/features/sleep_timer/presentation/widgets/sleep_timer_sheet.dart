@@ -23,14 +23,29 @@ class SleepTimerButton extends StatelessWidget {
     return BlocBuilder<SleepTimerCubit, SleepTimerState>(
       builder: (context, timer) {
         final endsAt = timer.endsAt;
-        return OutlinedButton.icon(
+        // No timer: a round icon.
+        if (endsAt == null) {
+          return IconButton(
+            tooltip: 'Sleep timer',
+            icon: const Icon(Icons.bedtime_outlined),
+            style: IconButton.styleFrom(
+              backgroundColor: AppColors.card,
+              foregroundColor: AppColors.glow,
+              fixedSize: const Size(52, 52),
+            ),
+            onPressed: () => _openSheet(context),
+          );
+        }
+        // Timer on: a longer button with the stop time.
+        return FilledButton.icon(
           onPressed: () => _openSheet(context),
-          icon: const Icon(Icons.bedtime_outlined),
-          label: Text(
-            endsAt == null
-                ? 'Sleep timer'
-                : 'Stops ${_clockText(context, endsAt)}',
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.card,
+            foregroundColor: AppColors.glow,
+            minimumSize: const Size(52, 52),
           ),
+          icon: const Icon(Icons.bedtime_rounded),
+          label: Text('Stops ${_clockText(context, endsAt)}'),
         );
       },
     );

@@ -7,8 +7,11 @@ import '../../../library/presentation/bloc/library_bloc.dart';
 import '../../../library/presentation/bloc/library_state.dart';
 import '../bloc/folder_filter_bloc.dart';
 
-// The "Music folders" screen: every folder that has songs, with a tick box.
-// A search bar finds folders by name.
+// Which folders the list shows: all, only ticked, or only unticked.
+enum _Show { all, on, off }
+
+// The "Music folders" screen: every folder that has songs, with a tick.
+// A search bar finds folders by name. Three chips: All, On, Off.
 class MusicFoldersScreen extends StatefulWidget {
   const MusicFoldersScreen({super.key});
 
@@ -20,6 +23,8 @@ class _MusicFoldersScreenState extends State<MusicFoldersScreen> {
   final TextEditingController _controller = TextEditingController();
   // What the user typed in the search bar.
   String _query = '';
+  // The chip that is picked.
+  _Show _show = _Show.all;
 
   @override
   void dispose() {
@@ -117,115 +122,201 @@ class _MusicFoldersScreenState extends State<MusicFoldersScreen> {
                         .compareTo(_folderName(b).toLowerCase()));
 
                   // Only the folders that match the search.
-                  final shown = folders
+                  final found = folders
                       .where((folder) => textMatchesQuery(
                             '${_folderName(folder)} ${_shortPath(folder)}',
                             _query,
                           ))
                       .toList();
 
-                  if (shown.isEmpty) {
-                    return const Center(
-                      child: Text(
-                        'No folders match your search.',
-                        style: TextStyle(color: AppColors.textSecondary),
-                      ),
-                    );
-                  }
-
-                  return Column(
-                    children: [
-                      // Tick or untick the folders you see, all at once.
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: OutlinedButton(
-                                onPressed: () => context
-                                    .read<FolderFilterBloc>()
-                                    .add(FolderAllTicked(shown.toSet())),
-                                child: Text(searching ? 'Tick these' : 'Tick all'),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: OutlinedButton(
-                                onPressed: () => context
-                                    .read<FolderFilterBloc>()
-                                    .add(FolderAllUnticked(shown.toSet())),
-                                child: Text(
-                                  searching ? 'Untick these' : 'Untick all',
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Expanded(
-                        child: BlocBuilder<FolderFilterBloc, FolderFilterState>(
-                          builder: (context, filterState) {
-                            return ListView.builder(
-                              keyboardDismissBehavior:
-                                  ScrollViewKeyboardDismissBehavior.onDrag,
-                              itemCount: shown.length,
-                              itemBuilder: (context, index) {
-                                final folder = shown[index];
-                                return CheckboxListTile(
-                                  value: filterState.isTicked(folder),
-                                  onChanged: (_) => context
-                                      .read<FolderFilterBloc>()
-                                      .add(FolderToggled(folder)),
-                                  activeColor: AppColors.primary,
-                                  checkColor: AppColors.background,
-                                  side: const BorderSide(
-                                    color: AppColors.textMuted,
-                                    width: 2,
-                                  ),
-                                  contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 20,
-                                  ),
-                                  title: Text(
-                                    _folderName(folder),
-                                    style: const TextStyle(
-                                      color: AppColors.textPrimary,
-                                    ),
-                                  ),
-                                  subtitle: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        counts[folder] == 1
-                                            ? '1 song'
-                                            : '${counts[folder]} songs',
-                                        style: const TextStyle(
-                                          color: AppColors.textSecondary,
-                                        ),
-                                      ),
-                                      Text(
-                                        _shortPath(folder),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          color: AppColors.textMuted,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              },
-                            );
-                          },
-                        ),
-                      ),
-                    ],
+                  return BlocBuilder<FolderFilterBloc, FolderFilterState>(
+                    builder: (context, filterState) => _buildList(
+                      context,
+                      filterState,
+                      folders,
+                      found,
+                      counts,
+                    ),
                   );
                 },
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  // The chips, the "selected" line and the folder list.
+  Widget _buildList(
+    BuildContext context,
+    FolderFilterState filterState,
+    List<String> folders, // every folder
+    List<String> found, // folders that match the search
+    Map<String, int> counts,
+  ) {
+    final on = found.where(filterState.isTicked).toList();
+    final off = found.where((f) => !filterState.isTicked(f)).toList();
+    final shown = switch (_show) {
+      _Show.all => found,
+      _Show.on => on,
+      _Show.off => off,
+    };
+    final selected = folders.where(filterState.isTicked).length;
+    // With a search or a chip, the buttons change only the folders you see.
+    final some = _query.trim().isNotEmpty || _show != _Show.all;
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Row(
+            children: [
+              _chip('All ${found.length}', _Show.all),
+              const SizedBox(width: 8),
+              _chip('On ${on.length}', _Show.on),
+              const SizedBox(width: 8),
+              _chip('Off ${off.length}', _Show.off),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 8, 0),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '$selected of ${folders.length} selected',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+              TextButton(
+                // null = grey and off, when the list is empty.
+                onPressed: shown.isEmpty
+                    ? null
+                    : () => context
+                        .read<FolderFilterBloc>()
+                        .add(FolderAllTicked(shown.toSet())),
+                child: Text(some ? 'Tick these' : 'Tick all'),
+              ),
+              TextButton(
+                onPressed: shown.isEmpty
+                    ? null
+                    : () => context
+                        .read<FolderFilterBloc>()
+                        .add(FolderAllUnticked(shown.toSet())),
+                child: Text(some ? 'Untick these' : 'Untick all'),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: shown.isEmpty
+              ? Center(
+                  child: Text(
+                    found.isEmpty
+                        ? 'No folders match your search.'
+                        : 'No folders here.',
+                    style: const TextStyle(color: AppColors.textSecondary),
+                  ),
+                )
+              : ListView.builder(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  itemCount: shown.length,
+                  itemBuilder: (context, index) {
+                    final folder = shown[index];
+                    return _FolderRow(
+                      folder: folder,
+                      songCount: counts[folder] ?? 0,
+                      ticked: filterState.isTicked(folder),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+
+  // One filter chip. Teal with dark text when picked.
+  Widget _chip(String label, _Show value) {
+    final picked = _show == value;
+    return ChoiceChip(
+      label: Text(label),
+      selected: picked,
+      onSelected: (_) => setState(() => _show = value),
+      showCheckmark: false,
+      selectedColor: AppColors.primary,
+      backgroundColor: AppColors.card,
+      side: BorderSide.none,
+      shape: const StadiumBorder(),
+      labelStyle: TextStyle(
+        color: picked ? AppColors.background : AppColors.textSecondary,
+      ),
+    );
+  }
+}
+
+// One folder: icon, name, song count and path, and the tick on the right.
+class _FolderRow extends StatelessWidget {
+  const _FolderRow({
+    required this.folder,
+    required this.songCount,
+    required this.ticked,
+  });
+
+  final String folder;
+  final int songCount;
+  final bool ticked;
+
+  @override
+  Widget build(BuildContext context) {
+    final songs = songCount == 1 ? '1 song' : '$songCount songs';
+    // Screen readers hear the row as one ticked or unticked item.
+    return MergeSemantics(
+      child: Semantics(
+        checked: ticked,
+        child: ListTile(
+          onTap: () =>
+              context.read<FolderFilterBloc>().add(FolderToggled(folder)),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+          leading: Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              gradient: ticked ? AppColors.artworkFallbackGradient : null,
+              color: ticked ? null : AppColors.card,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(
+              Icons.folder_rounded,
+              color: ticked ? AppColors.glow : AppColors.textMuted,
+            ),
+          ),
+          title: Text(
+            _folderName(folder),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontWeight: FontWeight.w500,
+              color:
+                  ticked ? AppColors.textPrimary : AppColors.textSecondary,
+            ),
+          ),
+          subtitle: Text(
+            '$songs · ${_shortPath(folder)}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+          ),
+          trailing: Icon(
+            ticked ? Icons.check_circle_rounded : Icons.circle_outlined,
+            size: 26,
+            color: ticked ? AppColors.primary : AppColors.textMuted,
+          ),
         ),
       ),
     );

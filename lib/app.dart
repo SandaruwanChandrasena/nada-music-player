@@ -33,8 +33,16 @@ class NadaApp extends StatelessWidget {
           // Plays the music. Lives as long as the app.
           BlocProvider<PlayerBloc>(create: (_) => PlayerBloc(audioHandler)),
           // Sleep timer. When the time comes, it pauses the audio player.
+          // Every change is also shown in the notification.
           BlocProvider<SleepTimerCubit>(
-            create: (_) => SleepTimerCubit(onFinished: audioHandler.pause),
+            lazy: false,
+            create: (_) {
+              final timer = SleepTimerCubit(onFinished: audioHandler.pause);
+              timer.stream.listen(
+                (state) => audioHandler.showStopTime(state.endsAt),
+              );
+              return timer;
+            },
           ),
           // Remembers which music folders are ticked. Loads the saved choice at start.
           BlocProvider<FolderFilterBloc>(

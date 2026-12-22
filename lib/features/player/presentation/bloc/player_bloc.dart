@@ -271,7 +271,7 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
       duration: song.duration,
     ));
     // Tell the notification which song this is.
-    _handler.mediaItem.add(MediaItem(
+    _handler.showSong(MediaItem(
       id: song.uri,
       title: song.title,
       artist: song.artist,

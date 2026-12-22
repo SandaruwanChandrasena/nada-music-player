@@ -14,6 +14,29 @@ import 'features/settings/data/folder_filter_storage.dart';
 import 'features/settings/presentation/bloc/folder_filter_bloc.dart';
 import 'features/sleep_timer/presentation/bloc/sleep_timer_cubit.dart';
 
+// How every list scrolls: it bounces at the top and at the bottom.
+class _BounceScrollBehavior extends MaterialScrollBehavior {
+  const _BounceScrollBehavior();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) {
+    // AlwaysScrollable: a short list bounces too.
+    return const BouncingScrollPhysics(
+      parent: AlwaysScrollableScrollPhysics(),
+    );
+  }
+
+  // No Android stretch effect. The bounce replaces it.
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+}
+
 class NadaApp extends StatelessWidget {
   const NadaApp({super.key, required this.audioHandler});
 
@@ -55,6 +78,7 @@ class NadaApp extends StatelessWidget {
           debugShowCheckedModeBanner: false,
           theme: AppTheme.dark,
           themeMode: ThemeMode.dark,
+          scrollBehavior: const _BounceScrollBehavior(),
           home: const PermissionGate(child: MainShell()),
         ),
       ),

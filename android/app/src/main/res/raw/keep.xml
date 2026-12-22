@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Keeps the notification icon in release builds. Android removes unused-looking
-     pictures, and the icon is only used by name from Dart. -->
+<!-- Release builds remove pictures that look unused.
+     The notification pictures (Nada icon, previous, play, pause, next) are
+     only used by name, so we tell Android to keep all drawables. -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@drawable/ic_notification" />
+    tools:keep="@drawable/*" />

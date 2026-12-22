@@ -2,8 +2,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/empty_message.dart';
 import '../../../library/domain/entities/song.dart';
 import '../../../library/presentation/bloc/library_bloc.dart';
+import '../../../library/presentation/bloc/library_event.dart';
 import '../../../library/presentation/bloc/library_state.dart';
 import '../../../player/presentation/bloc/player_bloc.dart';
 import '../../../player/presentation/screens/now_playing_screen.dart';
@@ -29,6 +31,10 @@ class HomeScreen extends StatelessWidget {
     final songs =
         library is LibraryLoaded ? filter.filter(library.songs) : const <Song>[];
     final hasSongs = songs.isNotEmpty;
+    // Asks the Bloc to read the songs again.
+    void reload() {
+      context.read<LibraryBloc>().add(const LibraryLoadRequested());
+    }
     // true = the phone has songs, but no folder is ticked.
     final noFolders =
         library is LibraryLoaded && library.songs.isNotEmpty && !hasSongs;
@@ -75,7 +81,28 @@ class HomeScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 20),
-            if (hasSongs) ...[
+            if (library is LibraryLoading)
+              const Padding(
+                padding: EdgeInsets.only(top: 48),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (library is LibraryError)
+              EmptyMessage(
+                icon: Icons.error_outline_rounded,
+                title: 'Could not load your songs',
+                text: 'Please try again.',
+                buttonText: 'Try again',
+                onPressed: reload,
+              )
+            else if (library is LibraryLoaded && library.songs.isEmpty)
+              EmptyMessage(
+                icon: Icons.music_off_rounded,
+                title: 'No songs found',
+                text: 'Add music to your phone, then scan.',
+                buttonText: 'Scan again',
+                onPressed: reload,
+              )
+            else if (hasSongs) ...[
               _CountCard(songs: songs),
               const SizedBox(height: 24),
               _QuickPicks(songs: songs),

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/search/text_search.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/empty_message.dart';
 import '../../domain/entities/song.dart';
 import '../bloc/library_bloc.dart';
 import '../bloc/library_event.dart';
@@ -32,8 +33,11 @@ class SongListScreen extends StatelessWidget {
               );
             }
             if (state is LibraryError) {
-              return _Message(
-                text: state.message,
+              // The technical error text is not shown to the user.
+              return EmptyMessage(
+                icon: Icons.error_outline_rounded,
+                title: 'Could not load your songs',
+                text: 'Please try again.',
                 buttonText: 'Try again',
                 onPressed: () => _reload(context),
               );
@@ -76,8 +80,10 @@ class _SongListState extends State<_SongList> {
   Widget build(BuildContext context) {
     final songs = widget.songs;
     if (songs.isEmpty && widget.phoneHasSongs) {
-      return _Message(
-        text: 'No folders selected.\nPick a folder to see your songs.',
+      return EmptyMessage(
+        icon: Icons.folder_off_rounded,
+        title: 'No folders selected',
+        text: 'Pick a folder to see your songs.',
         buttonText: 'Choose folders',
         onPressed: () => Navigator.of(context).push(
           MaterialPageRoute<void>(builder: (_) => const MusicFoldersScreen()),
@@ -85,8 +91,10 @@ class _SongListState extends State<_SongList> {
       );
     }
     if (songs.isEmpty) {
-      return _Message(
-        text: 'No songs found on your phone.',
+      return EmptyMessage(
+        icon: Icons.music_off_rounded,
+        title: 'No songs found',
+        text: 'Add music to your phone, then scan.',
         buttonText: 'Scan again',
         onPressed: () => _reload(context),
       );
@@ -265,39 +273,6 @@ class _SongTile extends StatelessWidget {
               _formatTime(song.duration),
               style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Message extends StatelessWidget {
-  const _Message({
-    required this.text,
-    required this.buttonText,
-    required this.onPressed,
-  });
-
-  final String text;
-  final String buttonText;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              text,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 16),
-            FilledButton(onPressed: onPressed, child: Text(buttonText)),
           ],
         ),
       ),

@@ -28,6 +28,8 @@ class NadaAudioHandler extends BaseAudioHandler with SeekHandler {
   // The Bloc sets these. They run when the notification's next or previous is tapped.
   void Function()? onSkipToNext;
   void Function()? onSkipToPrevious;
+  // app.dart sets this. It runs when the notification is closed.
+  void Function()? onClose;
 
   // The Bloc plays songs with this player.
   AudioPlayer get player => _player;
@@ -69,9 +71,10 @@ class NadaAudioHandler extends BaseAudioHandler with SeekHandler {
     mediaItem.add(
       song.copyWith(
         artUri: _cover,
+        // The timer text comes first, so it is never cut off.
         artist: stopsAt == null
             ? song.artist
-            : '${song.artist} · Stops ${_clock(stopsAt)}',
+            : '☾ Stops ${_clock(stopsAt)} · ${song.artist}',
       ),
     );
   }
@@ -129,6 +132,7 @@ class NadaAudioHandler extends BaseAudioHandler with SeekHandler {
   // Called by the X button, or when the notification is swiped away.
   @override
   Future<void> stop() async {
+    onClose?.call(); // Turn the sleep timer off.
     await _player.stop();
     await super.stop();
   }

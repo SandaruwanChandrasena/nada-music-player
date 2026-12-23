@@ -71,6 +71,8 @@ class NadaApp extends StatelessWidget {
             lazy: false,
             create: (_) {
               final timer = SleepTimerCubit(onFinished: audioHandler.pause);
+              // Closing the notification turns the timer off too.
+              audioHandler.onClose = timer.cancel;
               timer.stream.listen(
                 (state) => audioHandler.showStopTime(state.endsAt),
               );

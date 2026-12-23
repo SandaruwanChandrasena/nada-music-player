@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
 
-// Icon, title, short text and one button.
+// Icon in a soft teal circle, title, short text and one wide button.
 // Used when a screen has nothing to show.
 class EmptyMessage extends StatelessWidget {
   const EmptyMessage({
@@ -10,46 +10,88 @@ class EmptyMessage extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.text,
-    required this.buttonText,
-    required this.onPressed,
+    this.buttonText,
+    this.onPressed,
   });
 
   final IconData icon;
   final String title;
   final String text;
-  final String buttonText;
-  final VoidCallback onPressed;
+  // No button text = no button.
+  final String? buttonText;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
+      // Scrolls when the keyboard leaves little space.
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 48, color: AppColors.primary),
-            const SizedBox(height: 16),
+            // Two circles make the soft glow.
+            _circle(
+              size: 128,
+              alpha: 0.08,
+              child: _circle(
+                size: 88,
+                alpha: 0.12,
+                child: Icon(icon, size: 40, color: AppColors.primary),
+              ),
+            ),
+            const SizedBox(height: 20),
             Text(
               title,
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 18,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
                 color: AppColors.textPrimary,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             Text(
               text,
               textAlign: TextAlign.center,
               style: const TextStyle(color: AppColors.textSecondary),
             ),
-            const SizedBox(height: 20),
-            FilledButton(onPressed: onPressed, child: Text(buttonText)),
+            if (buttonText != null) ...[
+              const SizedBox(height: 22),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: AppColors.background,
+                    shape: const StadiumBorder(),
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  onPressed: onPressed,
+                  child: Text(buttonText!),
+                ),
+              ),
+            ],
           ],
         ),
       ),
+    );
+  }
+
+  Widget _circle({
+    required double size,
+    required double alpha,
+    required Widget child,
+  }) {
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: AppColors.primary.withValues(alpha: alpha),
+      ),
+      child: child,
     );
   }
 }

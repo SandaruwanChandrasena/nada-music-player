@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/search/text_search.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/empty_message.dart';
 import '../../../library/presentation/bloc/library_bloc.dart';
+import '../../../library/presentation/bloc/library_event.dart';
 import '../../../library/presentation/bloc/library_state.dart';
 import '../bloc/folder_filter_bloc.dart';
 
@@ -30,6 +32,11 @@ class _MusicFoldersScreenState extends State<MusicFoldersScreen> {
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  void _clearSearch() {
+    _controller.clear();
+    setState(() => _query = '');
   }
 
   @override
@@ -82,10 +89,7 @@ class _MusicFoldersScreenState extends State<MusicFoldersScreen> {
                             Icons.close_rounded,
                             color: AppColors.textSecondary,
                           ),
-                          onPressed: () {
-                            _controller.clear();
-                            setState(() => _query = '');
-                          },
+                          onPressed: _clearSearch,
                         )
                       : null,
                   filled: true,
@@ -101,13 +105,19 @@ class _MusicFoldersScreenState extends State<MusicFoldersScreen> {
             Expanded(
               child: BlocBuilder<LibraryBloc, LibraryState>(
                 builder: (context, libraryState) {
+                  if (libraryState is LibraryLoading) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
                   if (libraryState is! LibraryLoaded ||
                       libraryState.songs.isEmpty) {
-                    return const Center(
-                      child: Text(
-                        'No songs found.',
-                        style: TextStyle(color: AppColors.textMuted),
-                      ),
+                    return EmptyMessage(
+                      icon: Icons.music_off_rounded,
+                      title: 'No songs found',
+                      text: 'Add music to your phone, then scan.',
+                      buttonText: 'Scan again',
+                      onPressed: () => context
+                          .read<LibraryBloc>()
+                          .add(const LibraryLoadRequested()),
                     );
                   }
 
@@ -215,14 +225,19 @@ class _MusicFoldersScreenState extends State<MusicFoldersScreen> {
         ),
         Expanded(
           child: shown.isEmpty
-              ? Center(
-                  child: Text(
-                    found.isEmpty
-                        ? 'No folders match your search.'
-                        : 'No folders here.',
-                    style: const TextStyle(color: AppColors.textSecondary),
-                  ),
-                )
+              ? (found.isEmpty
+                  ? EmptyMessage(
+                      icon: Icons.search_rounded,
+                      title: 'No folders found',
+                      text: 'Try another word.',
+                      buttonText: 'Clear search',
+                      onPressed: _clearSearch,
+                    )
+                  : const EmptyMessage(
+                      icon: Icons.folder_off_rounded,
+                      title: 'No folders here',
+                      text: 'Pick another filter above.',
+                    ))
               : ListView.builder(
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,

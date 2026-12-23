@@ -76,6 +76,11 @@ class _SongListState extends State<_SongList> {
     super.dispose();
   }
 
+  void _clearSearch() {
+    _controller.clear();
+    setState(() => _query = '');
+  }
+
   @override
   Widget build(BuildContext context) {
     final songs = widget.songs;
@@ -155,10 +160,7 @@ class _SongListState extends State<_SongList> {
                         Icons.close_rounded,
                         color: AppColors.textSecondary,
                       ),
-                      onPressed: () {
-                        _controller.clear();
-                        setState(() => _query = '');
-                      },
+                      onPressed: _clearSearch,
                     )
                   : null,
               filled: true,
@@ -175,11 +177,12 @@ class _SongListState extends State<_SongList> {
         if (shown.isNotEmpty) _PlayButtons(songs: shown),
         Expanded(
           child: shown.isEmpty
-              ? const Center(
-                  child: Text(
-                    'No songs match your search.',
-                    style: TextStyle(color: AppColors.textSecondary),
-                  ),
+              ? EmptyMessage(
+                  icon: Icons.search_rounded,
+                  title: 'No songs found',
+                  text: 'Try another word.',
+                  buttonText: 'Clear search',
+                  onPressed: _clearSearch,
                 )
               : ListView.builder(
                   keyboardDismissBehavior:

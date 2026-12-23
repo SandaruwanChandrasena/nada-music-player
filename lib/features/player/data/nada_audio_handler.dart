@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:audio_service/audio_service.dart';
+import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 
 // The audio handler. It owns the audio player and talks to Android.
@@ -10,7 +13,15 @@ class NadaAudioHandler extends BaseAudioHandler with SeekHandler {
     _player.playbackEventStream.listen((_) {
       playbackState.add(_buildState());
     });
+    _loadCover();
   }
+
+  // The X button in the notification. Its picture is res/drawable/ic_close.xml.
+  static const MediaControl _close = MediaControl(
+    androidIcon: 'drawable/ic_close',
+    label: 'Close',
+    action: MediaAction.stop,
+  );
 
   final AudioPlayer _player = AudioPlayer();
 
@@ -25,6 +36,19 @@ class NadaAudioHandler extends BaseAudioHandler with SeekHandler {
   MediaItem? _song;
   // When the sleep timer will stop the music. null = timer off.
   DateTime? _stopsAt;
+  // The Nada picture for the notification. null = not ready yet.
+  Uri? _cover;
+
+  // Android needs a real file, so copy the app picture into the cache once.
+  Future<void> _loadCover() async {
+    final data = await rootBundle.load('assets/icon/nada_icon.png');
+    final file = File('${Directory.systemTemp.path}/nada_cover.png');
+    await file.writeAsBytes(
+      data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+    );
+    _cover = Uri.file(file.path);
+    _updateNotificationText();
+  }
 
   // Show this song in the notification.
   void showSong(MediaItem song) {
@@ -43,11 +67,12 @@ class NadaAudioHandler extends BaseAudioHandler with SeekHandler {
     if (song == null) return; // No song yet, so no notification.
     final stopsAt = _stopsAt;
     mediaItem.add(
-      stopsAt == null
-          ? song
-          : song.copyWith(
-              artist: '${song.artist} · Stops ${_clock(stopsAt)}',
-            ),
+      song.copyWith(
+        artUri: _cover,
+        artist: stopsAt == null
+            ? song.artist
+            : '${song.artist} · Stops ${_clock(stopsAt)}',
+      ),
     );
   }
 
@@ -61,11 +86,12 @@ class NadaAudioHandler extends BaseAudioHandler with SeekHandler {
 
   PlaybackState _buildState() {
     return PlaybackState(
-      // Notification buttons: previous, play / pause, next.
+      // Notification buttons: previous, play / pause, next, close.
       controls: [
         MediaControl.skipToPrevious,
         if (_player.playing) MediaControl.pause else MediaControl.play,
         MediaControl.skipToNext,
+        _close,
       ],
       systemActions: const {MediaAction.seek},
       androidCompactActionIndices: const [0, 1, 2],
@@ -100,7 +126,7 @@ class NadaAudioHandler extends BaseAudioHandler with SeekHandler {
   @override
   Future<void> skipToPrevious() async => onSkipToPrevious?.call();
 
-  // Called when the notification is swiped away.
+  // Called by the X button, or when the notification is swiped away.
   @override
   Future<void> stop() async {
     await _player.stop();

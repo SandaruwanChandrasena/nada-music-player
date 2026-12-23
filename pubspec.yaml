@@ -31,6 +31,10 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
+  # The picture shown in the notification.
+  assets:
+    - assets/icon/nada_icon.png
+
   fonts:
     - family: Inter
       fonts:

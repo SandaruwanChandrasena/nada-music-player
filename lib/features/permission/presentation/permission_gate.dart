@@ -8,8 +8,9 @@ import 'permission_screen.dart';
 
 enum _Access { checking, allowed, denied }
 
-// Asks for music permission when the app opens.
-// Allowed -> shows [child]. Not allowed -> shows the explain screen.
+// Checks the music permission when the app opens.
+// Allowed -> shows [child]. Not allowed -> shows the Nada screen first.
+// The Android box shows only after the user taps "Allow" there.
 class PermissionGate extends StatefulWidget {
   const PermissionGate({super.key, required this.child});
 
@@ -25,28 +26,40 @@ class _PermissionGateState extends State<PermissionGate> {
   @override
   void initState() {
     super.initState();
-    _ask();
+    _check();
   }
 
+  // Only looks. No Android box here.
+  Future<void> _check() async {
+    final allowed =
+        await Permission.audio.isGranted || await Permission.storage.isGranted;
+    if (!mounted) return;
+    if (allowed) {
+      await _open();
+    } else {
+      setState(() => _access = _Access.denied);
+    }
+  }
+
+  // Runs when the user taps "Allow" on the Nada screen.
   Future<void> _ask() async {
     // Android 13+ uses "audio". Android 12 and below uses "storage".
-    // If it is already allowed, no dialog shows.
     var result = await Permission.audio.request();
     if (!result.isGranted) {
       result = await Permission.storage.request();
     }
     if (!mounted) return;
-    if (result.isGranted) {
-      // Android 13+ needs this to show the music notification.
-      // We do not wait for a yes. Music plays even if the answer is no.
-      // Android 12 and below: no dialog, it is allowed already.
-      await Permission.notification.request();
-      if (!mounted) return;
-      context.read<LibraryBloc>().add(const LibraryLoadRequested());
-      setState(() => _access = _Access.allowed);
-    } else {
-      setState(() => _access = _Access.denied);
-    }
+    if (result.isGranted) await _open();
+  }
+
+  Future<void> _open() async {
+    // Android 13+ needs this to show the music notification.
+    // We do not wait for a yes. Music plays even if the answer is no.
+    // Android 12 and below: no dialog, it is allowed already.
+    await Permission.notification.request();
+    if (!mounted) return;
+    context.read<LibraryBloc>().add(const LibraryLoadRequested());
+    setState(() => _access = _Access.allowed);
   }
 
   @override

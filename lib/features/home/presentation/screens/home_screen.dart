@@ -11,7 +11,7 @@ import '../../../player/presentation/bloc/player_bloc.dart';
 import '../../../player/presentation/screens/now_playing_screen.dart';
 import '../../../settings/presentation/bloc/folder_filter_bloc.dart';
 
-// Home tab: greeting, "Play all", "Shuffle", song count and "Quick picks".
+// Home tab: greeting, a big card with "Play all" and "Shuffle", and "Quick picks".
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
@@ -52,34 +52,6 @@ class HomeScreen extends StatelessWidget {
                 color: AppColors.textPrimary,
               ),
             ),
-            const SizedBox(height: 24),
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton.icon(
-                    icon: const Icon(Icons.play_arrow_rounded),
-                    label: const Text('Play all'),
-                    onPressed: hasSongs
-                        ? () => context
-                            .read<PlayerBloc>()
-                            .add(PlayerQueueStarted(songs))
-                        : null,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    icon: const Icon(Icons.shuffle_rounded),
-                    label: const Text('Shuffle'),
-                    onPressed: hasSongs
-                        ? () => context.read<PlayerBloc>().add(
-                              PlayerQueueStarted(songs, shuffle: true),
-                            )
-                        : null,
-                  ),
-                ),
-              ],
-            ),
             const SizedBox(height: 20),
             if (library is LibraryLoading)
               const Padding(
@@ -103,7 +75,8 @@ class HomeScreen extends StatelessWidget {
                 onPressed: reload,
               )
             else if (hasSongs) ...[
-              _CountCard(songs: songs),
+              // Big card: song count, "Play all" and "Shuffle".
+              _LibraryCard(songs: songs),
               const SizedBox(height: 24),
               _QuickPicks(songs: songs),
             ] else if (noFolders)
@@ -122,44 +95,85 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-// Card with the song count, like "124 songs in 4 folders".
-class _CountCard extends StatelessWidget {
-  const _CountCard({required this.songs});
+// Big teal card: song count ("124 songs in 4 folders"),
+// with "Play all" and "Shuffle" inside it.
+class _LibraryCard extends StatelessWidget {
+  const _LibraryCard({required this.songs});
 
   final List<Song> songs;
 
   @override
   Widget build(BuildContext context) {
     final folderCount = songs.map((s) => s.folder).toSet().length;
-    final songText = songs.length == 1 ? '1 song' : '${songs.length} songs';
+    final songWord = songs.length == 1 ? 'song' : 'songs';
     final folderText =
-        folderCount == 1 ? 'in 1 folder' : 'in $folderCount folders';
+        folderCount == 1 ? '1 folder' : '$folderCount folders';
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(24),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color.alphaBlend(
+              AppColors.primary.withAlpha(85),
+              AppColors.background,
+            ),
+            Color.alphaBlend(
+              AppColors.primary.withAlpha(30),
+              AppColors.background,
+            ),
+          ],
+        ),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.library_music_rounded, color: AppColors.primary),
-          const SizedBox(width: 14),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          Text(
+            '${songs.length}',
+            style: const TextStyle(
+              fontSize: 36,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          Text(
+            '$songWord in $folderText',
+            style: const TextStyle(color: AppColors.glow),
+          ),
+          const SizedBox(height: 18),
+          Row(
             children: [
-              Text(
-                songText,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
+              Expanded(
+                child: FilledButton.icon(
+                  icon: const Icon(Icons.play_arrow_rounded),
+                  label: const Text('Play all'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: AppColors.background,
+                    shape: const StadiumBorder(),
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  onPressed: () => context
+                      .read<PlayerBloc>()
+                      .add(PlayerQueueStarted(songs)),
                 ),
               ),
-              Text(
-                folderText,
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: AppColors.textSecondary,
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton.icon(
+                  icon: const Icon(Icons.shuffle_rounded),
+                  label: const Text('Shuffle'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.background,
+                    foregroundColor: AppColors.glow,
+                    shape: const StadiumBorder(),
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  onPressed: () => context
+                      .read<PlayerBloc>()
+                      .add(PlayerQueueStarted(songs, shuffle: true)),
                 ),
               ),
             ],

@@ -23,6 +23,14 @@ class NadaAudioHandler extends BaseAudioHandler with SeekHandler {
     action: MediaAction.stop,
   );
 
+  // The "+15" button. Only shown while the sleep timer is on.
+  // Android 11 shows only standard actions, so we use "fast forward" for it.
+  static const MediaControl _add15 = MediaControl(
+    androidIcon: 'drawable/ic_plus15',
+    label: 'Add 15 minutes',
+    action: MediaAction.fastForward,
+  );
+
   final AudioPlayer _player = AudioPlayer();
 
   // The Bloc sets these. They run when the notification's next or previous is tapped.
@@ -30,6 +38,8 @@ class NadaAudioHandler extends BaseAudioHandler with SeekHandler {
   void Function()? onSkipToPrevious;
   // app.dart sets this. It runs when the notification is closed.
   void Function()? onClose;
+  // app.dart sets this. It runs when "+15" is tapped.
+  void Function()? onAddTime;
 
   // The Bloc plays songs with this player.
   AudioPlayer get player => _player;
@@ -61,6 +71,7 @@ class NadaAudioHandler extends BaseAudioHandler with SeekHandler {
   // Show or remove "Stops 10:30 PM" in the notification.
   void showStopTime(DateTime? stopsAt) {
     _stopsAt = stopsAt;
+    playbackState.add(_buildState()); // Show or hide "+15".
     _updateNotificationText();
   }
 
@@ -74,9 +85,25 @@ class NadaAudioHandler extends BaseAudioHandler with SeekHandler {
         // The timer text comes first, so it is never cut off.
         artist: stopsAt == null
             ? song.artist
-            : '☾ Stops ${_clock(stopsAt)} · ${song.artist}',
+            : '🌙 ${_bold('Stops ${_clock(stopsAt)}')} · ${song.artist}',
       ),
     );
+  }
+
+  // Android gives us one text style. To look bold, we swap English letters
+  // and numbers for the bold ones that exist as separate characters.
+  String _bold(String text) {
+    return String.fromCharCodes([
+      for (final c in text.runes)
+        if (c >= 0x41 && c <= 0x5A) // A to Z
+          0x1D5D4 + c - 0x41
+        else if (c >= 0x61 && c <= 0x7A) // a to z
+          0x1D5EE + c - 0x61
+        else if (c >= 0x30 && c <= 0x39) // 0 to 9
+          0x1D7EC + c - 0x30
+        else
+          c,
+    ]);
   }
 
   // 22:30 -> "10:30 PM".
@@ -89,11 +116,12 @@ class NadaAudioHandler extends BaseAudioHandler with SeekHandler {
 
   PlaybackState _buildState() {
     return PlaybackState(
-      // Notification buttons: previous, play / pause, next, close.
+      // Notification buttons: previous, play / pause, next, (+15), close.
       controls: [
         MediaControl.skipToPrevious,
         if (_player.playing) MediaControl.pause else MediaControl.play,
         MediaControl.skipToNext,
+        if (_stopsAt != null) _add15,
         _close,
       ],
       systemActions: const {MediaAction.seek},
@@ -121,6 +149,14 @@ class NadaAudioHandler extends BaseAudioHandler with SeekHandler {
 
   @override
   Future<void> seek(Duration position) => _player.seek(position);
+
+  // The "+15" button (and a headset's fast forward button).
+  @override
+  Future<void> fastForward() async {
+    // No timer: do the normal fast forward.
+    if (_stopsAt == null) return super.fastForward();
+    onAddTime?.call();
+  }
 
   // Next and previous: the Bloc owns the queue, so we pass the tap to the Bloc.
   @override

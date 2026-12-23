@@ -73,6 +73,12 @@ class NadaApp extends StatelessWidget {
               final timer = SleepTimerCubit(onFinished: audioHandler.pause);
               // Closing the notification turns the timer off too.
               audioHandler.onClose = timer.cancel;
+              // The "+15" button in the notification.
+              audioHandler.onAddTime = () {
+                final endsAt = timer.state.endsAt;
+                if (endsAt == null) return;
+                timer.startAt(endsAt.add(const Duration(minutes: 15)));
+              };
               timer.stream.listen(
                 (state) => audioHandler.showStopTime(state.endsAt),
               );

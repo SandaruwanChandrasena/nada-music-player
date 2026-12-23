@@ -171,6 +171,8 @@ class _SongListState extends State<_SongList> {
             ),
           ),
         ),
+        // "Play all" and "Shuffle". With a search, they play the matches.
+        if (shown.isNotEmpty) _PlayButtons(songs: shown),
         Expanded(
           child: shown.isEmpty
               ? const Center(
@@ -188,6 +190,60 @@ class _SongListState extends State<_SongList> {
                 ),
         ),
       ],
+    );
+  }
+}
+
+// Two round buttons above the song list.
+class _PlayButtons extends StatelessWidget {
+  const _PlayButtons({required this.songs});
+
+  final List<Song> songs;
+
+  // Starts these songs as the queue.
+  void _play(BuildContext context, {bool shuffle = false}) {
+    // Close the keyboard if the search bar is open.
+    FocusManager.instance.primaryFocus?.unfocus();
+    context
+        .read<PlayerBloc>()
+        .add(PlayerQueueStarted(songs, shuffle: shuffle));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: FilledButton.icon(
+              icon: const Icon(Icons.play_arrow_rounded),
+              label: const Text('Play all'),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: AppColors.background,
+                shape: const StadiumBorder(),
+                minimumSize: const Size.fromHeight(48),
+              ),
+              onPressed: () => _play(context),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: FilledButton.icon(
+              icon: const Icon(Icons.shuffle_rounded),
+              label: const Text('Shuffle'),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.card,
+                foregroundColor: AppColors.glow,
+                shape: const StadiumBorder(),
+                minimumSize: const Size.fromHeight(48),
+              ),
+              onPressed: () => _play(context, shuffle: true),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

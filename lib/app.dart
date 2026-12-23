@@ -5,6 +5,8 @@ import 'core/theme/app_theme.dart';
 import 'features/library/data/datasources/media_store_datasource.dart';
 import 'features/library/data/repositories/song_repository_impl.dart';
 import 'features/library/domain/repositories/song_repository.dart';
+import 'features/home/data/recent_songs_storage.dart';
+import 'features/home/presentation/bloc/recent_songs_cubit.dart';
 import 'features/library/presentation/bloc/library_bloc.dart';
 import 'features/permission/presentation/permission_gate.dart';
 import 'features/player/data/nada_audio_handler.dart';
@@ -55,6 +57,14 @@ class NadaApp extends StatelessWidget {
           ),
           // Plays the music. Lives as long as the app.
           BlocProvider<PlayerBloc>(create: (_) => PlayerBloc(audioHandler)),
+          // Remembers the songs you played last. Starts with the app.
+          BlocProvider<RecentSongsCubit>(
+            lazy: false,
+            create: (context) => RecentSongsCubit(
+              RecentSongsStorage(),
+              context.read<PlayerBloc>().stream,
+            ),
+          ),
           // Sleep timer. When the time comes, it pauses the audio player.
           // Every change is also shown in the notification.
           BlocProvider<SleepTimerCubit>(

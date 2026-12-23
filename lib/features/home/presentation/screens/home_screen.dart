@@ -10,8 +10,10 @@ import '../../../library/presentation/bloc/library_state.dart';
 import '../../../player/presentation/bloc/player_bloc.dart';
 import '../../../player/presentation/screens/now_playing_screen.dart';
 import '../../../settings/presentation/bloc/folder_filter_bloc.dart';
+import '../bloc/recent_songs_cubit.dart';
 
-// Home tab: greeting, a big card with "Play all" and "Shuffle", and "Quick picks".
+// Home tab: greeting, a big card with "Play all" and "Shuffle",
+// "Recently played" and "Quick picks".
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
@@ -78,6 +80,7 @@ class HomeScreen extends StatelessWidget {
               // Big card: song count, "Play all" and "Shuffle".
               _LibraryCard(songs: songs),
               const SizedBox(height: 24),
+              _RecentlyPlayed(songs: songs),
               _QuickPicks(songs: songs),
             ] else if (noFolders)
               const Padding(
@@ -184,6 +187,46 @@ class _LibraryCard extends StatelessWidget {
   }
 }
 
+// The last 3 songs you played. Hidden until you play something.
+class _RecentlyPlayed extends StatelessWidget {
+  const _RecentlyPlayed({required this.songs});
+
+  // Songs from ticked folders.
+  final List<Song> songs;
+
+  @override
+  Widget build(BuildContext context) {
+    final ids = context.watch<RecentSongsCubit>().state;
+    // id -> song. A deleted or hidden song is not in here, so we skip it.
+    final byId = {for (final song in songs) song.id: song};
+    final recent = [
+      for (final id in ids)
+        if (byId[id] case final Song song) song,
+    ].take(3).toList();
+    if (recent.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Recently played',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 8),
+          for (final song in recent)
+            _QuickPickTile(song: song, queue: recent),
+        ],
+      ),
+    );
+  }
+}
+
 // 5 random songs. They change only when the song list changes
 // (not every time the screen redraws).
 class _QuickPicks extends StatefulWidget {
@@ -236,7 +279,7 @@ class _QuickPickTile extends StatelessWidget {
   const _QuickPickTile({required this.song, required this.queue});
 
   final Song song;
-  // The 5 quick picks. They become the play queue when a song is tapped.
+  // The list this song is in. It becomes the play queue when tapped.
   final List<Song> queue;
 
   @override

@@ -13,7 +13,7 @@ import '../../../settings/presentation/bloc/folder_filter_bloc.dart';
 import '../bloc/recent_songs_cubit.dart';
 
 // Home tab: greeting, a big card with "Play all" and "Shuffle",
-// "Recently played" and "Quick picks".
+// "Recently played", "Albums" and "Quick picks".
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
@@ -81,6 +81,7 @@ class HomeScreen extends StatelessWidget {
               _LibraryCard(songs: songs),
               const SizedBox(height: 24),
               _RecentlyPlayed(songs: songs),
+              _AlbumsRow(songs: songs),
               _QuickPicks(songs: songs),
             ] else if (noFolders)
               const Padding(
@@ -222,6 +223,114 @@ class _RecentlyPlayed extends StatelessWidget {
           for (final song in recent)
             _QuickPickTile(song: song, queue: recent),
         ],
+      ),
+    );
+  }
+}
+
+// Albums side by side. Tap one to play its songs.
+class _AlbumsRow extends StatelessWidget {
+  const _AlbumsRow({required this.songs});
+
+  // Songs from ticked folders.
+  final List<Song> songs;
+
+  // How many albums the row shows.
+  static const int _max = 10;
+
+  @override
+  Widget build(BuildContext context) {
+    // Put the songs of each album together.
+    final byAlbum = <int, List<Song>>{};
+    for (final song in songs) {
+      byAlbum.putIfAbsent(song.albumId, () => []).add(song);
+    }
+    // Biggest albums first.
+    final albums = byAlbum.values.toList()
+      ..sort((a, b) => b.length.compareTo(a.length));
+    final shown = albums.take(_max).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Albums',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+            color: AppColors.textPrimary,
+          ),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 164,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: shown.length,
+            separatorBuilder: (context, index) => const SizedBox(width: 12),
+            itemBuilder: (context, index) => _AlbumCard(songs: shown[index]),
+          ),
+        ),
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+}
+
+// One album: a square tile, the name and the song count.
+class _AlbumCard extends StatelessWidget {
+  const _AlbumCard({required this.songs});
+
+  // The songs of this album. Never empty.
+  final List<Song> songs;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 112,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () {
+          context.read<PlayerBloc>().add(PlayerQueueStarted(songs));
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const NowPlayingScreen()),
+          );
+        },
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 112,
+              height: 112,
+              decoration: BoxDecoration(
+                gradient: AppColors.artworkFallbackGradient,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: const Icon(
+                Icons.album_rounded,
+                size: 40,
+                color: AppColors.glow,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              songs.first.album,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontWeight: FontWeight.w500,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            Text(
+              songs.length == 1 ? '1 song' : '${songs.length} songs',
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

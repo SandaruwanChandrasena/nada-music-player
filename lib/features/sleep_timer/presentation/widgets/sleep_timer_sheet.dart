@@ -221,6 +221,22 @@ class _SleepTimerSheetState extends State<_SleepTimerSheet> {
               ),
             ),
             const SizedBox(height: 20),
+            // The moon in a soft teal circle.
+            Center(
+              child: Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.18),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.bedtime_rounded,
+                  color: AppColors.glow,
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
             const Text(
               'Sleep timer',
               textAlign: TextAlign.center,

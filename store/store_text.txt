@@ -1,0 +1,29 @@
+APP NAME (max 30)
+Nada - Offline Music Player
+
+SHORT DESCRIPTION (max 80)
+Play the songs on your phone. No internet, no ads, no account.
+
+FULL DESCRIPTION (max 4000)
+Nada (නාද) means "sound" in Sinhala.
+
+It is a simple, free music player for the songs already on your phone. It works without internet.
+
+FEATURES
+• See all your songs in one place
+• Search songs in English and Sinhala
+• Choose which music folders to show
+• Play all, shuffle and repeat
+• Recently played songs and albums on the home screen
+• Mini player while you browse
+• Keeps playing in the background
+• Controls in the notification
+• Sleep timer: pick the time to stop the music
+• Dark teal design
+
+PRIVATE AND FREE
+• No ads
+• No account
+• Your music never leaves your phone
+
+Nada does not download or stream music. It plays the audio files on your phone.

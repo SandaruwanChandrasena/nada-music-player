@@ -1,35 +1,58 @@
-# Nada (නාද) — Offline Music Player
+<p align="center">
+  <img src="assets/icon/nada_icon.png" alt="Nada icon" width="120">
+</p>
 
-A free, ad-free, offline music player for Android, built with Flutter.
+<h1 align="center">Nada (නාද) - Offline Music Player</h1>
 
-"Nada" (නාද) means "sound" in Sinhala.
+<p align="center">
+  A free, ad-free music player for Android, built with Flutter.<br>
+  "Nada" (නාද) means "sound" in Sinhala.
+</p>
 
-> 🚧 Work in progress — built stage by stage.
+<p align="center">
+  <b>Status:</b> version 1.0.0, in closed testing on Google Play.
+</p>
+
+---
+
+## Screenshots
+
+<p align="center">
+  <img src="store/screenshots/1_home.png" alt="Home screen" width="180">
+  <img src="store/screenshots/2_songs.png" alt="Songs screen" width="180">
+  <img src="store/screenshots/3_now_playing.png" alt="Now Playing screen" width="180">
+</p>
+
+<p align="center">
+  <img src="store/screenshots/4_music_folders.png" alt="Music folders screen" width="180">
+  <img src="store/screenshots/5_sleep_timer.png" alt="Sleep timer" width="180">
+</p>
 
 ---
 
 ## Features
 
-### MVP (v1.0)
-- [ ] Show all songs on the phone
-- [ ] Player: play, pause, next, previous, seek bar
-- [ ] Shuffle and repeat
-- [ ] Mini player
-- [ ] Background play + notification controls
-- [ ] Play only the folders you choose
-- [ ] Sleep timer (15 / 30 / 45 / 60 min)
+- Shows the songs on your phone
+- Search songs in English and Sinhala
+- Choose which music folders to play, and search folders
+- Play all, shuffle and repeat
+- Recently played songs and albums on the home screen
+- Mini player while you browse
+- Background play with notification controls
+- Sleep timer: pick the clock time to stop the music
+- Volume slider that follows the phone volume
+- Dark teal design
 
-### v1.1
-- [ ] Choose which audio formats to show
-- [ ] Folder view
-- [ ] Play the sound of short videos
-- [ ] Sinhala + English
-- [ ] Search, Favorites, Recently played, Queue
-- [ ] Custom cover photo for any song
+---
 
-### v1.2
-- [ ] Lyrics (.lrc files)
-- [ ] Animations
+## Privacy
+
+- No ads
+- No account
+- No internet permission
+- Your music never leaves your phone
+
+[Privacy policy](https://sandaruwanchandrasena.github.io/nada-music-player/privacy.html)
 
 ---
 
@@ -42,11 +65,29 @@ A free, ad-free, offline music player for Android, built with Flutter.
 | Architecture | Light Clean Architecture (data / domain / presentation) |
 | Audio | `just_audio` + `audio_service` |
 | Finding songs | Own Kotlin code (Android MediaStore) |
-| Settings | `shared_preferences` |
+| Saved choices | `shared_preferences` |
+| Volume | `volume_controller` |
 
-- Min Android: 7.0 (API 24)
+- Minimum Android: 7.0 (API 24)
 - Target Android: 16 (API 36)
-- No internet permission. Nothing leaves your phone.
+- Tested on real phones with Android 11 and 12
+
+---
+
+## Project structure
+
+```text
+lib/
+├── core/        theme, search, shared widgets
+└── features/
+    ├── home/
+    ├── library/
+    ├── permission/
+    ├── player/
+    ├── settings/
+    ├── shell/
+    └── sleep_timer/
+```
 
 ---
 
@@ -59,8 +100,15 @@ flutter run
 
 ---
 
+## License
+
+[MIT](LICENSE)
+
+---
+
 ## Author
 
 **Sandaruwan Chandrasena**
+
 - YouTube: [@SandaruwanChandrasena-98](https://youtube.com/@SandaruwanChandrasena-98)
 - LinkedIn: [sandaruwanchandrasena](https://linkedin.com/in/sandaruwanchandrasena)

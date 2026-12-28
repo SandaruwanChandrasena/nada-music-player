@@ -23,7 +23,9 @@ class MediaStoreReader(private val context: Context) {
             MediaStore.Audio.Media.MIME_TYPE,
         )
 
-        val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0"
+        // Music only. Files with no length (0:00) are not real songs, so hide them.
+        val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0 AND " +
+            "${MediaStore.Audio.Media.DURATION} > 0"
         val sortOrder = "${MediaStore.Audio.Media.TITLE} COLLATE NOCASE ASC"
 
         context.contentResolver.query(

@@ -258,45 +258,85 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
   }
 
   // Loads one song, then plays it. Used for a tap and for "next song".
+  // A song that cannot play is skipped. step: 1 = go forward, -1 = go back.
   Future<void> _loadAndPlay(
     Song song,
     List<Song> queue,
-    Emitter<PlayerState> emit,
-  ) async {
-    emit(PlayerState(
-      currentSong: song,
-      queue: queue,
-      isShuffleOn: state.isShuffleOn,
-      repeatMode: state.repeatMode,
-      duration: song.duration,
-    ));
-    // Tell the notification which song this is.
-    _handler.showSong(MediaItem(
-      id: song.uri,
-      title: song.title,
-      artist: song.artist,
-      album: song.album,
-      duration: song.duration,
-    ));
-    try {
-      final length = await _player.setAudioSource(
-        AudioSource.uri(Uri.parse(song.uri)),
-      );
-      // The player knows the real length. Use it if we got one.
-      if (length != null && state.currentSong?.id == song.id) {
-        emit(state.copyWith(duration: length));
-      }
-      // No "await" here. play() only finishes when the song ends.
-      _player.play();
-    } catch (_) {
-      // Song could not play. Nothing is playing now.
-      if (state.currentSong?.id == song.id) {
-        emit(PlayerState(
-          isShuffleOn: state.isShuffleOn,
-          repeatMode: state.repeatMode,
-        ));
+    Emitter<PlayerState> emit, {
+    int step = 1,
+  }) async {
+    final failed = <Object>{}; // Songs that could not play this time.
+    var direction = step;
+    Song? candidate = song;
+
+    while (candidate != null) {
+      final trying = candidate;
+      emit(PlayerState(
+        currentSong: trying,
+        queue: queue,
+        isShuffleOn: state.isShuffleOn,
+        repeatMode: state.repeatMode,
+        duration: trying.duration,
+      ));
+      // Tell the notification which song this is.
+      _handler.showSong(MediaItem(
+        id: trying.uri,
+        title: trying.title,
+        artist: trying.artist,
+        album: trying.album,
+        duration: trying.duration,
+      ));
+      try {
+        final length = await _player.setAudioSource(
+          AudioSource.uri(Uri.parse(trying.uri)),
+        );
+        // The player knows the real length. Use it if we got one.
+        if (length != null && state.currentSong?.id == trying.id) {
+          emit(state.copyWith(duration: length));
+        }
+        // No "await" here. play() only finishes when the song ends.
+        _player.play();
+        return;
+      } catch (_) {
+        // The user picked another song while this one was loading.
+        if (state.currentSong?.id != trying.id) return;
+        failed.add(trying.id);
+        candidate = _nextToTry(queue, trying, direction, failed);
+        // Nothing good before it: look after it.
+        if (candidate == null && direction < 0) {
+          direction = 1;
+          candidate = _nextToTry(queue, trying, direction, failed);
+        }
       }
     }
+
+    // No song could play.
+    emit(PlayerState(
+      isShuffleOn: state.isShuffleOn,
+      repeatMode: state.repeatMode,
+    ));
+    await _player.stop();
+  }
+
+  // The closest song in this direction that has not failed. null = none.
+  Song? _nextToTry(
+    List<Song> queue,
+    Song from,
+    int direction,
+    Set<Object> failed,
+  ) {
+    final start = queue.indexWhere((s) => s.id == from.id);
+    if (start == -1) return null;
+    for (var i = 1; i < queue.length; i++) {
+      var index = start + direction * i;
+      if (index < 0 || index >= queue.length) {
+        // Only repeat all goes round to the other end.
+        if (state.repeatMode != PlayerRepeatMode.all) return null;
+        index %= queue.length;
+      }
+      if (!failed.contains(queue[index].id)) return queue[index];
+    }
+    return null;
   }
 
   void _onRepeatToggled(
@@ -398,7 +438,7 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
       emit(state.copyWith(position: Duration.zero));
       return;
     }
-    await _loadAndPlay(previous, state.queue, emit);
+    await _loadAndPlay(previous, state.queue, emit, step: -1);
   }
 
   // Stop the music. Nothing is the current song now, so the mini player hides

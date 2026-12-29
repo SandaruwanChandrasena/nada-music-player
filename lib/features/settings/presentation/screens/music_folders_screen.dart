@@ -7,11 +7,25 @@ import '../../../../core/widgets/empty_message.dart';
 import '../../../library/presentation/bloc/library_bloc.dart';
 import '../../../library/presentation/bloc/library_event.dart';
 import '../../../library/presentation/bloc/library_state.dart';
+import '../../data/folder_filter_storage.dart';
 import '../bloc/folder_filter_bloc.dart';
 import 'folder_songs_screen.dart';
 
 // Which folders the list shows: all, only ticked, or only unticked.
 enum _Show { all, on, off }
+
+// How the folders are ordered.
+enum _Sort {
+  nameAZ('Name (A to Z)', 'A to Z'),
+  nameZA('Name (Z to A)', 'Z to A'),
+  mostSongs('Most songs', 'Most songs'),
+  fewestSongs('Fewest songs', 'Fewest songs');
+
+  const _Sort(this.label, this.short);
+
+  final String label; // in the sheet
+  final String short; // on the button
+}
 
 // The "Music folders" screen: every folder that has songs, with a tick.
 // A search bar finds folders by name. Three chips: All, On, Off.
@@ -28,6 +42,77 @@ class _MusicFoldersScreenState extends State<MusicFoldersScreen> {
   String _query = '';
   // The chip that is picked.
   _Show _show = _Show.all;
+  // How the list is ordered. Saved on the phone.
+  _Sort _sort = _Sort.nameAZ;
+  final FolderFilterStorage _storage = FolderFilterStorage();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSort();
+  }
+
+  Future<void> _loadSort() async {
+    final name = await _storage.loadSort();
+    // The screen may be closed before loading ends.
+    if (!mounted) return;
+    setState(() {
+      _sort = _Sort.values.firstWhere(
+        (value) => value.name == name,
+        orElse: () => _Sort.nameAZ,
+      );
+    });
+  }
+
+  // The sheet with the four choices.
+  Future<void> _pickSort() async {
+    // Close the keyboard if the search bar is open.
+    FocusManager.instance.primaryFocus?.unfocus();
+    final picked = await showModalBottomSheet<_Sort>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: AppColors.surface,
+      builder: (context) => SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(12, 0, 12, 8),
+              child: Text(
+                'Sort by',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ),
+            for (final sort in _Sort.values)
+              ListTile(
+                title: Text(sort.label),
+                selected: sort == _sort,
+                selectedColor: AppColors.primary,
+                selectedTileColor: AppColors.card,
+                textColor: AppColors.textPrimary,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                trailing:
+                    sort == _sort ? const Icon(Icons.check_rounded) : null,
+                onTap: () => Navigator.of(context).pop(sort),
+              ),
+          ],
+        ),
+      ),
+    );
+    // null = the sheet was closed without a pick.
+    if (picked == null || !mounted) return;
+    setState(() => _sort = picked);
+    await _storage.saveSort(picked.name);
+  }
 
   @override
   void dispose() {
@@ -127,10 +212,20 @@ class _MusicFoldersScreenState extends State<MusicFoldersScreen> {
                   for (final song in libraryState.songs) {
                     counts[song.folder] = (counts[song.folder] ?? 0) + 1;
                   }
+                  int byName(String a, String b) => _folderName(a)
+                      .toLowerCase()
+                      .compareTo(_folderName(b).toLowerCase());
                   final folders = counts.keys.toList()
-                    ..sort((a, b) => _folderName(a)
-                        .toLowerCase()
-                        .compareTo(_folderName(b).toLowerCase()));
+                    ..sort((a, b) {
+                      final result = switch (_sort) {
+                        _Sort.nameAZ => byName(a, b),
+                        _Sort.nameZA => byName(b, a),
+                        _Sort.mostSongs => counts[b]!.compareTo(counts[a]!),
+                        _Sort.fewestSongs => counts[a]!.compareTo(counts[b]!),
+                      };
+                      // Same count = order by name.
+                      return result != 0 ? result : byName(a, b);
+                    });
 
                   // Only the folders that match the search.
                   final found = folders
@@ -189,6 +284,23 @@ class _MusicFoldersScreenState extends State<MusicFoldersScreen> {
               const SizedBox(width: 8),
               _chip('Off ${off.length}', _Show.off),
             ],
+          ),
+        ),
+        // Sort button, under the chips.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              icon: const Icon(Icons.swap_vert_rounded, size: 18),
+              label: Text(_sort.short),
+              style: TextButton.styleFrom(
+                backgroundColor: AppColors.card,
+                foregroundColor: AppColors.glow,
+                shape: const StadiumBorder(),
+              ),
+              onPressed: _pickSort,
+            ),
           ),
         ),
         Padding(

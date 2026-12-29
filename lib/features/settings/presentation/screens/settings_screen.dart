@@ -7,6 +7,7 @@ import '../../../../core/widgets/tap_bounce.dart';
 import '../../../library/presentation/bloc/library_bloc.dart';
 import '../../../library/presentation/bloc/library_event.dart';
 import '../../../library/presentation/bloc/library_state.dart';
+import '../bloc/animation_cubit.dart';
 import '../bloc/folder_filter_bloc.dart';
 import '../bloc/vibration_cubit.dart';
 import 'music_folders_screen.dart';
@@ -23,6 +24,7 @@ class SettingsScreen extends StatelessWidget {
     // watch = build again when the songs or the ticked folders change.
     final library = context.watch<LibraryBloc>().state;
     final vibration = context.watch<VibrationCubit>().state;
+    final animations = context.watch<AnimationCubit>().state;
 
     return Scaffold(
       body: SafeArea(
@@ -82,6 +84,19 @@ class SettingsScreen extends StatelessWidget {
                     onChanged: (_) => _toggleVibration(context),
                   ),
                   onTap: () => _toggleVibration(context),
+                ),
+                _Row(
+                  icon: Icons.animation_rounded,
+                  title: 'Animations',
+                  subtitle: 'Turn off if your phone is slow',
+                  trailing: Switch(
+                    value: animations,
+                    activeTrackColor: AppColors.primary,
+                    onChanged: (on) =>
+                        context.read<AnimationCubit>().setOn(on),
+                  ),
+                  onTap: () =>
+                      context.read<AnimationCubit>().setOn(!animations),
                 ),
               ],
             ),

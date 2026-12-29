@@ -14,6 +14,7 @@ import 'features/player/data/nada_audio_handler.dart';
 import 'features/shell/main_shell.dart';
 import 'features/player/presentation/bloc/player_bloc.dart';
 import 'features/settings/data/folder_filter_storage.dart';
+import 'features/settings/presentation/bloc/animation_cubit.dart';
 import 'features/settings/presentation/bloc/folder_filter_bloc.dart';
 import 'features/settings/presentation/bloc/vibration_cubit.dart';
 import 'features/sleep_timer/presentation/bloc/sleep_timer_cubit.dart';
@@ -59,6 +60,8 @@ class NadaApp extends StatelessWidget {
           ),
           // Vibration on or off. Loads the saved choice.
           BlocProvider<VibrationCubit>(create: (_) => VibrationCubit()),
+          // Animations on or off. Loads the saved choice.
+          BlocProvider<AnimationCubit>(create: (_) => AnimationCubit()),
           // How song lists are sorted. Loads the saved choice.
           BlocProvider<SongSortCubit>(create: (_) => SongSortCubit()),
           // Plays the music. Lives as long as the app.
@@ -103,6 +106,18 @@ class NadaApp extends StatelessWidget {
           theme: AppTheme.dark,
           themeMode: ThemeMode.dark,
           scrollBehavior: const _BounceScrollBehavior(),
+          // Tells every screen if animations are off. TapBounce and
+          // ScrollPop read this.
+          builder: (context, child) {
+            final animationsOn = context.watch<AnimationCubit>().state;
+            final media = MediaQuery.of(context);
+            return MediaQuery(
+              data: media.copyWith(
+                disableAnimations: media.disableAnimations || !animationsOn,
+              ),
+              child: child!,
+            );
+          },
           home: const PermissionGate(child: MainShell()),
         ),
       ),

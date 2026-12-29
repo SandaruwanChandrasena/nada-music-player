@@ -38,6 +38,8 @@ class _TapBounceState extends State<TapBounce> {
 
   @override
   Widget build(BuildContext context) {
+    // Animations off: the button does not shrink. The buzz still works.
+    final still = MediaQuery.disableAnimationsOf(context);
     // Listener only watches the finger. It does not take the tap away.
     return Listener(
       onPointerDown: (event) {
@@ -61,7 +63,7 @@ class _TapBounceState extends State<TapBounce> {
       },
       onPointerCancel: (_) => _release(),
       child: AnimatedScale(
-        scale: _start == null ? 1 : widget.scale,
+        scale: _start == null || still ? 1 : widget.scale,
         duration: const Duration(milliseconds: 100),
         curve: Curves.easeOut,
         child: widget.child,

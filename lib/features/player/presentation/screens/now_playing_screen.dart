@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../sleep_timer/presentation/widgets/sleep_timer_sheet.dart';
 import '../bloc/player_bloc.dart';
+import '../widgets/speed_button.dart';
 import '../widgets/volume_button.dart';
 
 // Big player screen: cover and title on teal, controls on a dark panel.
@@ -139,6 +140,7 @@ class NowPlayingScreen extends StatelessWidget {
                                       MainAxisAlignment.spaceEvenly,
                                   children: [
                                     VolumeButton(),
+                                    SpeedButton(),
                                     // Shows the stop time while one is set.
                                     SleepTimerButton(),
                                   ],

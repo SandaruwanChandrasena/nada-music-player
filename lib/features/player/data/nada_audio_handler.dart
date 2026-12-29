@@ -13,6 +13,10 @@ class NadaAudioHandler extends BaseAudioHandler with SeekHandler {
     _player.playbackEventStream.listen((_) {
       playbackState.add(_buildState());
     });
+    // A new speed also updates the notification's song bar.
+    _player.speedStream.listen((_) {
+      playbackState.add(_buildState());
+    });
     _loadCover();
   }
 

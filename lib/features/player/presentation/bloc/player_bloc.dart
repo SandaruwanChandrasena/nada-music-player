@@ -85,6 +85,16 @@ class PlayerStopRequested extends PlayerEvent {
   const PlayerStopRequested();
 }
 
+// A speed was picked on Now Playing. 1.0 = normal.
+class PlayerSpeedChanged extends PlayerEvent {
+  const PlayerSpeedChanged(this.speed);
+
+  final double speed;
+
+  @override
+  List<Object?> get props => [speed];
+}
+
 // The Bloc sends this to itself when the audio player starts or stops.
 class _PlayerPlayingChanged extends PlayerEvent {
   const _PlayerPlayingChanged(this.isPlaying);
@@ -120,6 +130,7 @@ enum PlayerRepeatMode { off, all, one }
 // isShuffleOn = true when shuffle is on.
 // repeatMode = what happens at the end of a song or the list.
 // isPlaying = true when sound is on, false when paused or finished.
+// speed = how fast the song plays (1.0 = normal).
 // position = how far into the song we are. duration = how long the song is.
 class PlayerState extends Equatable {
   const PlayerState({
@@ -130,6 +141,7 @@ class PlayerState extends Equatable {
     this.isPlaying = false,
     this.position = Duration.zero,
     this.duration = Duration.zero,
+    this.speed = 1.0,
   });
 
   final Song? currentSong;
@@ -139,6 +151,7 @@ class PlayerState extends Equatable {
   final bool isPlaying;
   final Duration position;
   final Duration duration;
+  final double speed;
 
   // Is there a song after this one in the queue?
   bool get hasNext {
@@ -158,6 +171,7 @@ class PlayerState extends Equatable {
     bool? isPlaying,
     Duration? position,
     Duration? duration,
+    double? speed,
   }) {
     return PlayerState(
       currentSong: currentSong,
@@ -167,12 +181,13 @@ class PlayerState extends Equatable {
       isPlaying: isPlaying ?? this.isPlaying,
       position: position ?? this.position,
       duration: duration ?? this.duration,
+      speed: speed ?? this.speed,
     );
   }
 
   @override
   List<Object?> get props =>
-      [currentSong, queue, isShuffleOn, repeatMode, isPlaying, position, duration];
+      [currentSong, queue, isShuffleOn, repeatMode, isPlaying, position, duration, speed];
 }
 
 // BLOC = gets events, controls the audio player, sends a new state.
@@ -187,6 +202,7 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
     on<PlayerRepeatToggled>(_onRepeatToggled);
     on<PlayerPreviousRequested>(_onPreviousRequested);
     on<PlayerStopRequested>(_onStopRequested);
+    on<PlayerSpeedChanged>(_onSpeedChanged);
     on<_PlayerPlayingChanged>(_onPlayingChanged);
     on<_PlayerPositionChanged>(_onPositionChanged);
     on<_PlayerSongFinished>(_onSongFinished);
@@ -277,6 +293,7 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
         isShuffleOn: state.isShuffleOn,
         repeatMode: state.repeatMode,
         duration: trying.duration,
+        speed: state.speed,
       ));
       // Tell the notification which song this is.
       _handler.showSong(MediaItem(
@@ -314,6 +331,7 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
     emit(PlayerState(
       isShuffleOn: state.isShuffleOn,
       repeatMode: state.repeatMode,
+      speed: state.speed,
     ));
     await _player.stop();
   }
@@ -452,7 +470,18 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
     emit(PlayerState(
       isShuffleOn: state.isShuffleOn,
       repeatMode: state.repeatMode,
+      speed: state.speed,
     ));
+  }
+
+  // Faster or slower. The player keeps the voice natural,
+  // and keeps this speed for the next songs too.
+  void _onSpeedChanged(
+    PlayerSpeedChanged event,
+    Emitter<PlayerState> emit,
+  ) {
+    _player.setSpeed(event.speed);
+    emit(state.copyWith(speed: event.speed));
   }
 
   void _onPlayPauseToggled(

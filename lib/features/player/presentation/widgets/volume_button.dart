@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:volume_controller/volume_controller.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/tap_bounce.dart';
 
 // Round volume button on Now Playing. Tap it to open the volume sheet.
 class VolumeButton extends StatelessWidget {
@@ -110,13 +111,15 @@ class _VolumeSheetState extends State<_VolumeSheet> {
           Row(
             children: [
               // Speaker with a line through it = muted.
-              IconButton(
-                tooltip: muted ? 'Unmute' : 'Mute',
-                icon: Icon(
-                  muted ? Icons.volume_off_rounded : Icons.volume_down_rounded,
+              TapBounce(
+                child: IconButton(
+                  tooltip: muted ? 'Unmute' : 'Mute',
+                  icon: Icon(
+                    muted ? Icons.volume_off_rounded : Icons.volume_down_rounded,
+                  ),
+                  color: muted ? AppColors.primary : AppColors.textSecondary,
+                  onPressed: _toggleMute,
                 ),
-                color: muted ? AppColors.primary : AppColors.textSecondary,
-                onPressed: _toggleMute,
               ),
               Expanded(
                 child: SliderTheme(

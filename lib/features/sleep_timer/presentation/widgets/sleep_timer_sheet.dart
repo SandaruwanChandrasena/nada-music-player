@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/tap_bounce.dart';
 import '../bloc/sleep_timer_cubit.dart';
 
 // "10:30 PM"
@@ -295,29 +296,36 @@ class _SleepTimerSheetState extends State<_SleepTimerSheet> {
               ],
             ),
             const SizedBox(height: 24),
-            FilledButton(
-              // null = the button is grey and off.
-              onPressed: isNow
-                  ? null
-                  : () => Navigator.of(context).pop(_pickedTime()),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(52),
+            TapBounce(
+              enabled: !isNow,
+              scale: 0.95,
+              child: FilledButton(
+                // null = the button is grey and off.
+                onPressed: isNow
+                    ? null
+                    : () => Navigator.of(context).pop(_pickedTime()),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                ),
+                child: Text(endsAt == null ? 'Set timer' : 'Change time'),
               ),
-              child: Text(endsAt == null ? 'Set timer' : 'Change time'),
             ),
             if (endsAt != null) ...[
               const SizedBox(height: 10),
-              OutlinedButton(
-                onPressed: () {
-                  context.read<SleepTimerCubit>().cancel();
-                  Navigator.of(context).pop();
-                },
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                  foregroundColor: AppColors.error,
-                  side: const BorderSide(color: AppColors.error),
+              TapBounce(
+                scale: 0.95,
+                child: OutlinedButton(
+                  onPressed: () {
+                    context.read<SleepTimerCubit>().cancel();
+                    Navigator.of(context).pop();
+                  },
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(52),
+                    foregroundColor: AppColors.error,
+                    side: const BorderSide(color: AppColors.error),
+                  ),
+                  child: const Text('Turn off timer'),
                 ),
-                child: const Text('Turn off timer'),
               ),
             ],
           ],
@@ -439,22 +447,24 @@ class _SleepTimerSheetState extends State<_SleepTimerSheet> {
   Widget _periodButton(String label, int value) {
     final isPicked = _period == value;
     return Expanded(
-      child: TextButton(
-        onPressed: () => setState(() {
-          _touched = true;
-          _period = value;
-        }),
-        style: TextButton.styleFrom(
-          backgroundColor: isPicked ? AppColors.primary : Colors.transparent,
-          foregroundColor:
-              isPicked ? AppColors.background : AppColors.textMuted,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+      child: TapBounce(
+        child: TextButton(
+          onPressed: () => setState(() {
+            _touched = true;
+            _period = value;
+          }),
+          style: TextButton.styleFrom(
+            backgroundColor: isPicked ? AppColors.primary : Colors.transparent,
+            foregroundColor:
+                isPicked ? AppColors.background : AppColors.textMuted,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
           ),
-        ),
-        child: Text(
-          label,
-          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
+          child: Text(
+            label,
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
+          ),
         ),
       ),
     );
@@ -465,23 +475,25 @@ class _SleepTimerSheetState extends State<_SleepTimerSheet> {
     final hour = time.hour % 12 == 0 ? 12 : time.hour % 12;
     final minute = time.minute.toString().padLeft(2, '0');
     return Expanded(
-      child: OutlinedButton(
-        onPressed: () {
-          _touched = true;
-          _showTime(time);
-          setState(() {});
-        },
-        style: OutlinedButton.styleFrom(
-          padding: EdgeInsets.zero,
-          backgroundColor: isPicked
-              ? AppColors.primary.withValues(alpha: 0.18)
-              : Colors.transparent,
-          foregroundColor: AppColors.textPrimary,
-          side: BorderSide(
-            color: isPicked ? AppColors.primary : AppColors.divider,
+      child: TapBounce(
+        child: OutlinedButton(
+          onPressed: () {
+            _touched = true;
+            _showTime(time);
+            setState(() {});
+          },
+          style: OutlinedButton.styleFrom(
+            padding: EdgeInsets.zero,
+            backgroundColor: isPicked
+                ? AppColors.primary.withValues(alpha: 0.18)
+                : Colors.transparent,
+            foregroundColor: AppColors.textPrimary,
+            side: BorderSide(
+              color: isPicked ? AppColors.primary : AppColors.divider,
+            ),
           ),
+          child: Text('$hour:$minute'),
         ),
-        child: Text('$hour:$minute'),
       ),
     );
   }

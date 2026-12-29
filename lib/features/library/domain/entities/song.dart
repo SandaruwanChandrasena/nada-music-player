@@ -12,6 +12,7 @@ class Song extends Equatable {
     required this.uri,
     required this.folder,
     required this.mimeType,
+    required this.dateAdded,
   });
 
   final int id;
@@ -23,6 +24,8 @@ class Song extends Equatable {
   final String uri;
   final String folder;
   final String mimeType;
+  // When the file was added to the phone, in seconds. Bigger = newer.
+  final int dateAdded;
 
   Duration get duration => Duration(milliseconds: durationMs);
 
@@ -37,5 +40,6 @@ class Song extends Equatable {
         uri,
         folder,
         mimeType,
+        dateAdded,
       ];
 }

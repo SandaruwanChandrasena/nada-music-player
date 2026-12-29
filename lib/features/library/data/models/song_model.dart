@@ -12,6 +12,7 @@ class SongModel extends Song {
     required super.uri,
     required super.folder,
     required super.mimeType,
+    required super.dateAdded,
   });
 
   factory SongModel.fromMap(Map<Object?, Object?> map) {
@@ -25,6 +26,7 @@ class SongModel extends Song {
       uri: _toText(map['uri']),
       folder: _toText(map['folder']),
       mimeType: _toText(map['mimeType']),
+      dateAdded: _toInt(map['dateAdded']),
     );
   }
 

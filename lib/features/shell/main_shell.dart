@@ -24,12 +24,16 @@ class _MainShellState extends State<MainShell> {
   Widget build(BuildContext context) {
     // If the playing song's folder gets unticked, stop the music.
     return BlocListener<FolderFilterBloc, FolderFilterState>(
-      listener: (context, filter) {
+      // Only when that folder changes from ticked to unticked.
+      // So a song opened from an unticked folder can keep playing.
+      listenWhen: (before, after) {
         final current = context.read<PlayerBloc>().state.currentSong;
-        if (current != null && !filter.isTicked(current.folder)) {
-          context.read<PlayerBloc>().add(const PlayerStopRequested());
-        }
+        return current != null &&
+            before.isTicked(current.folder) &&
+            !after.isTicked(current.folder);
       },
+      listener: (context, filter) =>
+          context.read<PlayerBloc>().add(const PlayerStopRequested()),
       child: Scaffold(
         // IndexedStack keeps every tab alive, so the song list keeps its place.
         body: IndexedStack(

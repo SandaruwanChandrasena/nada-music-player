@@ -8,6 +8,7 @@ import '../../../library/presentation/bloc/library_bloc.dart';
 import '../../../library/presentation/bloc/library_event.dart';
 import '../../../library/presentation/bloc/library_state.dart';
 import '../bloc/folder_filter_bloc.dart';
+import 'folder_songs_screen.dart';
 
 // Which folders the list shows: all, only ticked, or only unticked.
 enum _Show { all, on, off }
@@ -276,6 +277,7 @@ class _MusicFoldersScreenState extends State<MusicFoldersScreen> {
 }
 
 // One folder: icon, name, song count and path, and the tick on the right.
+// Tap the row to see the songs. Tap the circle to tick or untick.
 class _FolderRow extends StatelessWidget {
   const _FolderRow({
     required this.folder,
@@ -290,49 +292,57 @@ class _FolderRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final songs = songCount == 1 ? '1 song' : '$songCount songs';
-    // Screen readers hear the row as one ticked or unticked item.
-    return MergeSemantics(
-      child: Semantics(
-        checked: ticked,
-        child: ListTile(
-          onTap: () =>
-              context.read<FolderFilterBloc>().add(FolderToggled(folder)),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-          leading: Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              gradient: ticked ? AppColors.artworkFallbackGradient : null,
-              color: ticked ? null : AppColors.card,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(
-              Icons.folder_rounded,
-              color: ticked ? AppColors.glow : AppColors.textMuted,
+    return ListTile(
+      onTap: () {
+        // Close the keyboard if the search bar is open.
+        FocusManager.instance.primaryFocus?.unfocus();
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => FolderSongsScreen(
+              folder: folder,
+              name: _folderName(folder),
             ),
           ),
-          title: Text(
-            _folderName(folder),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontWeight: FontWeight.w500,
-              color:
-                  ticked ? AppColors.textPrimary : AppColors.textSecondary,
-            ),
-          ),
-          subtitle: Text(
-            '$songs · ${_shortPath(folder)}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
-          ),
-          trailing: Icon(
-            ticked ? Icons.check_circle_rounded : Icons.circle_outlined,
-            size: 26,
-            color: ticked ? AppColors.primary : AppColors.textMuted,
-          ),
+        );
+      },
+      contentPadding: const EdgeInsets.only(left: 20, right: 8),
+      leading: Container(
+        width: 48,
+        height: 48,
+        decoration: BoxDecoration(
+          gradient: ticked ? AppColors.artworkFallbackGradient : null,
+          color: ticked ? null : AppColors.card,
+          borderRadius: BorderRadius.circular(14),
         ),
+        child: Icon(
+          Icons.folder_rounded,
+          color: ticked ? AppColors.glow : AppColors.textMuted,
+        ),
+      ),
+      title: Text(
+        _folderName(folder),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontWeight: FontWeight.w500,
+          color: ticked ? AppColors.textPrimary : AppColors.textSecondary,
+        ),
+      ),
+      subtitle: Text(
+        '$songs ›  ${_shortPath(folder)}',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+      ),
+      trailing: IconButton(
+        tooltip: ticked ? 'Untick folder' : 'Tick folder',
+        iconSize: 26,
+        icon: Icon(
+          ticked ? Icons.check_circle_rounded : Icons.circle_outlined,
+          color: ticked ? AppColors.primary : AppColors.textMuted,
+        ),
+        onPressed: () =>
+            context.read<FolderFilterBloc>().add(FolderToggled(folder)),
       ),
     );
   }

@@ -174,7 +174,7 @@ class _SongListState extends State<_SongList> {
           ),
         ),
         // "Play all" and "Shuffle". With a search, they play the matches.
-        if (shown.isNotEmpty) _PlayButtons(songs: shown),
+        if (shown.isNotEmpty) PlayButtons(songs: shown),
         Expanded(
           child: shown.isEmpty
               ? EmptyMessage(
@@ -189,7 +189,7 @@ class _SongListState extends State<_SongList> {
                       ScrollViewKeyboardDismissBehavior.onDrag,
                   itemCount: shown.length,
                   itemBuilder: (context, index) =>
-                      _SongTile(song: shown[index], queue: shown),
+                      SongTile(song: shown[index], queue: shown),
                 ),
         ),
       ],
@@ -197,9 +197,9 @@ class _SongListState extends State<_SongList> {
   }
 }
 
-// Two round buttons above the song list.
-class _PlayButtons extends StatelessWidget {
-  const _PlayButtons({required this.songs});
+// Two round buttons above a song list. Also used by the folder screen.
+class PlayButtons extends StatelessWidget {
+  const PlayButtons({super.key, required this.songs});
 
   final List<Song> songs;
 
@@ -251,8 +251,9 @@ class _PlayButtons extends StatelessWidget {
   }
 }
 
-class _SongTile extends StatelessWidget {
-  const _SongTile({required this.song, required this.queue});
+// One song row. Also used by the folder screen.
+class SongTile extends StatelessWidget {
+  const SongTile({super.key, required this.song, required this.queue});
 
   final Song song;
   // The whole list. It becomes the play queue when this song is tapped.

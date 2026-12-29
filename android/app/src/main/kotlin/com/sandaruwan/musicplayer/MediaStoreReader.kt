@@ -21,6 +21,7 @@ class MediaStoreReader(private val context: Context) {
             MediaStore.Audio.Media.DURATION,
             MediaStore.Audio.Media.DATA,
             MediaStore.Audio.Media.MIME_TYPE,
+            MediaStore.Audio.Media.DATE_ADDED,
         )
 
         // Music only. Files with no length (0:00) are not real songs, so hide them.
@@ -43,6 +44,7 @@ class MediaStoreReader(private val context: Context) {
             val durationCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
             val dataCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
             val mimeCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.MIME_TYPE)
+            val addedCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
 
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(idCol)
@@ -60,6 +62,8 @@ class MediaStoreReader(private val context: Context) {
                         "uri" to ContentUris.withAppendedId(collection, id).toString(),
                         "folder" to (File(path).parent ?: ""),
                         "mimeType" to (cursor.getString(mimeCol) ?: ""),
+                        // Seconds. Used to sort by date added.
+                        "dateAdded" to cursor.getLong(addedCol),
                     )
                 )
             }

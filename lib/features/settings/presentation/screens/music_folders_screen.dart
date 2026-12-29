@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/search/text_search.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/empty_message.dart';
+import '../../../../core/widgets/tap_bounce.dart';
 import '../../../library/presentation/bloc/library_bloc.dart';
 import '../../../library/presentation/bloc/library_event.dart';
 import '../../../library/presentation/bloc/library_state.dart';
@@ -91,18 +92,21 @@ class _MusicFoldersScreenState extends State<MusicFoldersScreen> {
               ),
             ),
             for (final sort in _Sort.values)
-              ListTile(
-                title: Text(sort.label),
-                selected: sort == _sort,
-                selectedColor: AppColors.primary,
-                selectedTileColor: AppColors.card,
-                textColor: AppColors.textPrimary,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+              TapBounce(
+                scale: 0.97,
+                child: ListTile(
+                  title: Text(sort.label),
+                  selected: sort == _sort,
+                  selectedColor: AppColors.primary,
+                  selectedTileColor: AppColors.card,
+                  textColor: AppColors.textPrimary,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  trailing:
+                      sort == _sort ? const Icon(Icons.check_rounded) : null,
+                  onTap: () => Navigator.of(context).pop(sort),
                 ),
-                trailing:
-                    sort == _sort ? const Icon(Icons.check_rounded) : null,
-                onTap: () => Navigator.of(context).pop(sort),
               ),
           ],
         ),
@@ -137,10 +141,12 @@ class _MusicFoldersScreenState extends State<MusicFoldersScreen> {
               padding: const EdgeInsets.fromLTRB(8, 8, 20, 8),
               child: Row(
                 children: [
-                  IconButton(
-                    icon: const Icon(Icons.arrow_back_rounded),
-                    color: AppColors.textPrimary,
-                    onPressed: () => Navigator.of(context).pop(),
+                  TapBounce(
+                    child: IconButton(
+                      icon: const Icon(Icons.arrow_back_rounded),
+                      color: AppColors.textPrimary,
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
                   ),
                   const SizedBox(width: 4),
                   const Text(
@@ -291,15 +297,17 @@ class _MusicFoldersScreenState extends State<MusicFoldersScreen> {
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
           child: Align(
             alignment: Alignment.centerRight,
-            child: TextButton.icon(
-              icon: const Icon(Icons.swap_vert_rounded, size: 18),
-              label: Text(_sort.short),
-              style: TextButton.styleFrom(
-                backgroundColor: AppColors.card,
-                foregroundColor: AppColors.glow,
-                shape: const StadiumBorder(),
+            child: TapBounce(
+              child: TextButton.icon(
+                icon: const Icon(Icons.swap_vert_rounded, size: 18),
+                label: Text(_sort.short),
+                style: TextButton.styleFrom(
+                  backgroundColor: AppColors.card,
+                  foregroundColor: AppColors.glow,
+                  shape: const StadiumBorder(),
+                ),
+                onPressed: _pickSort,
               ),
-              onPressed: _pickSort,
             ),
           ),
         ),
@@ -316,22 +324,26 @@ class _MusicFoldersScreenState extends State<MusicFoldersScreen> {
                   ),
                 ),
               ),
-              TextButton(
-                // null = grey and off, when the list is empty.
-                onPressed: shown.isEmpty
-                    ? null
-                    : () => context
-                        .read<FolderFilterBloc>()
-                        .add(FolderAllTicked(shown.toSet())),
-                child: Text(some ? 'Tick these' : 'Tick all'),
+              TapBounce(
+                child: TextButton(
+                  // null = grey and off, when the list is empty.
+                  onPressed: shown.isEmpty
+                      ? null
+                      : () => context
+                          .read<FolderFilterBloc>()
+                          .add(FolderAllTicked(shown.toSet())),
+                  child: Text(some ? 'Tick these' : 'Tick all'),
+                ),
               ),
-              TextButton(
-                onPressed: shown.isEmpty
-                    ? null
-                    : () => context
-                        .read<FolderFilterBloc>()
-                        .add(FolderAllUnticked(shown.toSet())),
-                child: Text(some ? 'Untick these' : 'Untick all'),
+              TapBounce(
+                child: TextButton(
+                  onPressed: shown.isEmpty
+                      ? null
+                      : () => context
+                          .read<FolderFilterBloc>()
+                          .add(FolderAllUnticked(shown.toSet())),
+                  child: Text(some ? 'Untick these' : 'Untick all'),
+                ),
               ),
             ],
           ),
@@ -372,17 +384,19 @@ class _MusicFoldersScreenState extends State<MusicFoldersScreen> {
   // One filter chip. Teal with dark text when picked.
   Widget _chip(String label, _Show value) {
     final picked = _show == value;
-    return ChoiceChip(
-      label: Text(label),
-      selected: picked,
-      onSelected: (_) => setState(() => _show = value),
-      showCheckmark: false,
-      selectedColor: AppColors.primary,
-      backgroundColor: AppColors.card,
-      side: BorderSide.none,
-      shape: const StadiumBorder(),
-      labelStyle: TextStyle(
-        color: picked ? AppColors.background : AppColors.textSecondary,
+    return TapBounce(
+      child: ChoiceChip(
+        label: Text(label),
+        selected: picked,
+        onSelected: (_) => setState(() => _show = value),
+        showCheckmark: false,
+        selectedColor: AppColors.primary,
+        backgroundColor: AppColors.card,
+        side: BorderSide.none,
+        shape: const StadiumBorder(),
+        labelStyle: TextStyle(
+          color: picked ? AppColors.background : AppColors.textSecondary,
+        ),
       ),
     );
   }
@@ -404,57 +418,62 @@ class _FolderRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final songs = songCount == 1 ? '1 song' : '$songCount songs';
-    return ListTile(
-      onTap: () {
-        // Close the keyboard if the search bar is open.
-        FocusManager.instance.primaryFocus?.unfocus();
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => FolderSongsScreen(
-              folder: folder,
-              name: _folderName(folder),
+    return TapBounce(
+      scale: 0.97,
+      child: ListTile(
+        onTap: () {
+          // Close the keyboard if the search bar is open.
+          FocusManager.instance.primaryFocus?.unfocus();
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => FolderSongsScreen(
+                folder: folder,
+                name: _folderName(folder),
+              ),
             ),
+          );
+        },
+        contentPadding: const EdgeInsets.only(left: 20, right: 8),
+        leading: Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            gradient: ticked ? AppColors.artworkFallbackGradient : null,
+            color: ticked ? null : AppColors.card,
+            borderRadius: BorderRadius.circular(14),
           ),
-        );
-      },
-      contentPadding: const EdgeInsets.only(left: 20, right: 8),
-      leading: Container(
-        width: 48,
-        height: 48,
-        decoration: BoxDecoration(
-          gradient: ticked ? AppColors.artworkFallbackGradient : null,
-          color: ticked ? null : AppColors.card,
-          borderRadius: BorderRadius.circular(14),
+          child: Icon(
+            Icons.folder_rounded,
+            color: ticked ? AppColors.glow : AppColors.textMuted,
+          ),
         ),
-        child: Icon(
-          Icons.folder_rounded,
-          color: ticked ? AppColors.glow : AppColors.textMuted,
+        title: Text(
+          _folderName(folder),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontWeight: FontWeight.w500,
+            color: ticked ? AppColors.textPrimary : AppColors.textSecondary,
+          ),
         ),
-      ),
-      title: Text(
-        _folderName(folder),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontWeight: FontWeight.w500,
-          color: ticked ? AppColors.textPrimary : AppColors.textSecondary,
+        subtitle: Text(
+          '$songs ›  ${_shortPath(folder)}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
         ),
-      ),
-      subtitle: Text(
-        '$songs ›  ${_shortPath(folder)}',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
-      ),
-      trailing: IconButton(
-        tooltip: ticked ? 'Untick folder' : 'Tick folder',
-        iconSize: 26,
-        icon: Icon(
-          ticked ? Icons.check_circle_rounded : Icons.circle_outlined,
-          color: ticked ? AppColors.primary : AppColors.textMuted,
+        trailing: TapBounce(
+          child: IconButton(
+            tooltip: ticked ? 'Untick folder' : 'Tick folder',
+            iconSize: 26,
+            icon: Icon(
+              ticked ? Icons.check_circle_rounded : Icons.circle_outlined,
+              color: ticked ? AppColors.primary : AppColors.textMuted,
+            ),
+            onPressed: () =>
+                context.read<FolderFilterBloc>().add(FolderToggled(folder)),
+          ),
         ),
-        onPressed: () =>
-            context.read<FolderFilterBloc>().add(FolderToggled(folder)),
       ),
     );
   }

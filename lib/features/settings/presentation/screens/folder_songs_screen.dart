@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/empty_message.dart';
+import '../../../../core/widgets/tap_bounce.dart';
 import '../../../library/presentation/bloc/library_bloc.dart';
 import '../../../library/presentation/bloc/library_state.dart';
 import '../../../library/presentation/bloc/song_sort_cubit.dart';
@@ -47,10 +48,12 @@ class FolderSongsScreen extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(8, 8, 20, 4),
                   child: Row(
                     children: [
-                      IconButton(
-                        icon: const Icon(Icons.arrow_back_rounded),
-                        color: AppColors.textPrimary,
-                        onPressed: () => Navigator.of(context).pop(),
+                      TapBounce(
+                        child: IconButton(
+                          icon: const Icon(Icons.arrow_back_rounded),
+                          color: AppColors.textPrimary,
+                          onPressed: () => Navigator.of(context).pop(),
+                        ),
                       ),
                       const SizedBox(width: 4),
                       Expanded(

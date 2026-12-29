@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
+import 'tap_bounce.dart';
 
 // Icon in a soft teal circle, title, short text and one wide button.
 // Used when a screen has nothing to show.
@@ -60,15 +61,18 @@ class EmptyMessage extends StatelessWidget {
               const SizedBox(height: 22),
               SizedBox(
                 width: double.infinity,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: AppColors.background,
-                    shape: const StadiumBorder(),
-                    minimumSize: const Size.fromHeight(48),
+                child: TapBounce(
+                  scale: 0.95,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: AppColors.background,
+                      shape: const StadiumBorder(),
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                    onPressed: onPressed,
+                    child: Text(buttonText!),
                   ),
-                  onPressed: onPressed,
-                  child: Text(buttonText!),
                 ),
               ),
             ],

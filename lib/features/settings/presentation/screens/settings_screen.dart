@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/tap_bounce.dart';
 import '../../../library/presentation/bloc/library_bloc.dart';
 import '../../../library/presentation/bloc/library_event.dart';
 import '../../../library/presentation/bloc/library_state.dart';
@@ -256,33 +257,37 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      leading: CircleAvatar(
-        radius: 19,
-        backgroundColor: AppColors.primary.withValues(alpha: 0.18),
-        child: Icon(icon, size: 20, color: AppColors.glow),
-      ),
-      title: Text(
-        title,
-        style: const TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.w500,
-          color: AppColors.textPrimary,
+    return TapBounce(
+      enabled: onTap != null,
+      scale: 0.97,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        leading: CircleAvatar(
+          radius: 19,
+          backgroundColor: AppColors.primary.withValues(alpha: 0.18),
+          child: Icon(icon, size: 20, color: AppColors.glow),
         ),
+        title: Text(
+          title,
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w500,
+            color: AppColors.textPrimary,
+          ),
+        ),
+        subtitle: Text(
+          subtitle,
+          style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+        ),
+        trailing: trailing ??
+            (onTap == null
+                ? null
+                : const Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppColors.textSecondary,
+                  )),
+        onTap: onTap,
       ),
-      subtitle: Text(
-        subtitle,
-        style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
-      ),
-      trailing: trailing ??
-          (onTap == null
-              ? null
-              : const Icon(
-                  Icons.chevron_right_rounded,
-                  color: AppColors.textSecondary,
-                )),
-      onTap: onTap,
     );
   }
 }

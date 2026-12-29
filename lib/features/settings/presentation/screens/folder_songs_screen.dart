@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/empty_message.dart';
+import '../../../../core/widgets/scroll_pop.dart';
 import '../../../../core/widgets/tap_bounce.dart';
 import '../../../library/presentation/bloc/library_bloc.dart';
 import '../../../library/presentation/bloc/library_state.dart';
@@ -104,9 +105,12 @@ class FolderSongsScreen extends StatelessWidget {
                   PlayButtons(songs: songs),
                   Expanded(
                     child: ListView.builder(
+                      // Build a row only when it comes on screen.
+                      scrollCacheExtent: popCacheExtent,
                       itemCount: songs.length,
-                      itemBuilder: (context, index) =>
-                          SongTile(song: songs[index], queue: songs),
+                      itemBuilder: (context, index) => ScrollPop(
+                        child: SongTile(song: songs[index], queue: songs),
+                      ),
                     ),
                   ),
                 ],

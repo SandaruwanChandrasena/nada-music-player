@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/search/text_search.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/empty_message.dart';
+import '../../../../core/widgets/scroll_pop.dart';
 import '../../../../core/widgets/tap_bounce.dart';
 import '../../../library/presentation/bloc/library_bloc.dart';
 import '../../../library/presentation/bloc/library_event.dart';
@@ -366,13 +367,17 @@ class _MusicFoldersScreenState extends State<MusicFoldersScreen> {
               : ListView.builder(
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,
+                  // Build a row only when it comes on screen.
+                  scrollCacheExtent: popCacheExtent,
                   itemCount: shown.length,
                   itemBuilder: (context, index) {
                     final folder = shown[index];
-                    return _FolderRow(
-                      folder: folder,
-                      songCount: counts[folder] ?? 0,
-                      ticked: filterState.isTicked(folder),
+                    return ScrollPop(
+                      child: _FolderRow(
+                        folder: folder,
+                        songCount: counts[folder] ?? 0,
+                        ticked: filterState.isTicked(folder),
+                      ),
                     );
                   },
                 ),

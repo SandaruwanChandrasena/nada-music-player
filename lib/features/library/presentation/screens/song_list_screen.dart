@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/search/text_search.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/empty_message.dart';
+import '../../../../core/widgets/scroll_pop.dart';
 import '../../../../core/widgets/tap_bounce.dart';
 import '../../domain/entities/song.dart';
 import '../bloc/library_bloc.dart';
@@ -205,9 +206,12 @@ class _SongListState extends State<_SongList> {
               : ListView.builder(
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,
+                  // Build a row only when it comes on screen.
+                  scrollCacheExtent: popCacheExtent,
                   itemCount: shown.length,
-                  itemBuilder: (context, index) =>
-                      SongTile(song: shown[index], queue: shown),
+                  itemBuilder: (context, index) => ScrollPop(
+                    child: SongTile(song: shown[index], queue: shown),
+                  ),
                 ),
         ),
       ],

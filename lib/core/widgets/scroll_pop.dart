@@ -36,13 +36,14 @@ class _ScrollPopState extends State<ScrollPop> {
     // value goes from 0 to 1 one time. easeOutBack makes the small bump.
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 220),
+      duration: const Duration(milliseconds: 350),
       curve: Curves.easeOutBack,
       // child is built only once, so this stays light.
       child: widget.child,
+      // The row slides up and grows from 90% to full size.
       builder: (context, value, child) => Transform.translate(
-        offset: Offset(0, 18 * (1 - value)),
-        child: child,
+        offset: Offset(0, 36 * (1 - value)),
+        child: Transform.scale(scale: 0.9 + 0.1 * value, child: child),
       ),
     );
   }

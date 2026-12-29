@@ -8,6 +8,8 @@ import '../../domain/entities/song.dart';
 import '../bloc/library_bloc.dart';
 import '../bloc/library_event.dart';
 import '../bloc/library_state.dart';
+import '../bloc/song_sort_cubit.dart';
+import '../widgets/sort_button.dart';
 import '../../../player/presentation/bloc/player_bloc.dart';
 import '../../../player/presentation/screens/now_playing_screen.dart';
 import '../../../settings/presentation/bloc/folder_filter_bloc.dart';
@@ -105,13 +107,17 @@ class _SongListState extends State<_SongList> {
       );
     }
 
-    // Songs that match the search. No search text = all songs.
-    final shown = songs
-        .where((song) => textMatchesQuery(
-              '${song.title} ${song.artist} ${song.album}',
-              _query,
-            ))
-        .toList();
+    // Songs that match the search (no search text = all songs),
+    // in the order the user picked. watch = redraw when the sort changes.
+    final sort = context.watch<SongSortCubit>().state;
+    final shown = sort.apply(
+      songs
+          .where((song) => textMatchesQuery(
+                '${song.title} ${song.artist} ${song.album}',
+                _query,
+              ))
+          .toList(),
+    );
     final searching = _query.trim().isNotEmpty;
 
     return Column(
@@ -119,23 +125,34 @@ class _SongListState extends State<_SongList> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          // Title and count on the left, sort button on the right.
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              const Text(
-                'Songs',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Songs',
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    Text(
+                      searching
+                          ? '${shown.length} of ${songs.length} songs'
+                          : (songs.length == 1
+                              ? '1 song'
+                              : '${songs.length} songs'),
+                      style: const TextStyle(color: AppColors.textMuted),
+                    ),
+                  ],
                 ),
               ),
-              Text(
-                searching
-                    ? '${shown.length} of ${songs.length} songs'
-                    : (songs.length == 1 ? '1 song' : '${songs.length} songs'),
-                style: const TextStyle(color: AppColors.textMuted),
-              ),
+              const SortButton(),
             ],
           ),
         ),

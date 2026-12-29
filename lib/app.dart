@@ -8,6 +8,7 @@ import 'features/library/domain/repositories/song_repository.dart';
 import 'features/home/data/recent_songs_storage.dart';
 import 'features/home/presentation/bloc/recent_songs_cubit.dart';
 import 'features/library/presentation/bloc/library_bloc.dart';
+import 'features/library/presentation/bloc/song_sort_cubit.dart';
 import 'features/permission/presentation/permission_gate.dart';
 import 'features/player/data/nada_audio_handler.dart';
 import 'features/shell/main_shell.dart';
@@ -55,6 +56,8 @@ class NadaApp extends StatelessWidget {
           BlocProvider<LibraryBloc>(
             create: (context) => LibraryBloc(context.read<SongRepository>()),
           ),
+          // How song lists are sorted. Loads the saved choice.
+          BlocProvider<SongSortCubit>(create: (_) => SongSortCubit()),
           // Plays the music. Lives as long as the app.
           BlocProvider<PlayerBloc>(create: (_) => PlayerBloc(audioHandler)),
           // Remembers the songs you played last. Starts with the app.

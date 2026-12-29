@@ -5,7 +5,9 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/empty_message.dart';
 import '../../../library/presentation/bloc/library_bloc.dart';
 import '../../../library/presentation/bloc/library_state.dart';
+import '../../../library/presentation/bloc/song_sort_cubit.dart';
 import '../../../library/presentation/screens/song_list_screen.dart';
+import '../../../library/presentation/widgets/sort_button.dart';
 import '../../../player/presentation/widgets/mini_player.dart';
 
 // The songs inside one folder.
@@ -23,13 +25,19 @@ class FolderSongsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // watch = redraw when the sort changes.
+    final sort = context.watch<SongSortCubit>().state;
     return Scaffold(
       body: SafeArea(
         bottom: false,
         child: BlocBuilder<LibraryBloc, LibraryState>(
           builder: (context, state) {
             final songs = state is LibraryLoaded
-                ? state.songs.where((song) => song.folder == folder).toList()
+                ? sort.apply(
+                    state.songs
+                        .where((song) => song.folder == folder)
+                        .toList(),
+                  )
                 : null;
 
             return Column(
@@ -75,9 +83,19 @@ class FolderSongsScreen extends StatelessWidget {
                 else ...[
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-                    child: Text(
-                      songs.length == 1 ? '1 song' : '${songs.length} songs',
-                      style: const TextStyle(color: AppColors.textMuted),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            songs.length == 1
+                                ? '1 song'
+                                : '${songs.length} songs',
+                            style:
+                                const TextStyle(color: AppColors.textMuted),
+                          ),
+                        ),
+                        const SortButton(),
+                      ],
                     ),
                   ),
                   PlayButtons(songs: songs),

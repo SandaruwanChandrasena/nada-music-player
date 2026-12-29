@@ -17,7 +17,7 @@ class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
   // Keep this the same as "version" in pubspec.yaml.
-  static const String _version = '1.0.0';
+  static const String _version = '1.0.1';
 
   @override
   Widget build(BuildContext context) {

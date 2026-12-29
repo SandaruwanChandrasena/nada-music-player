@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/tap_bounce.dart';
 import '../bloc/player_bloc.dart';
 
 // The slider and the - + buttons move between these two speeds.
@@ -141,31 +142,35 @@ class _SpeedSheetState extends State<_SpeedSheet> {
 
   // The - and + buttons.
   Widget _roundButton(IconData icon, String tooltip, double target) {
-    return IconButton(
-      tooltip: tooltip,
-      icon: Icon(icon),
-      style: IconButton.styleFrom(
-        backgroundColor: AppColors.card,
-        foregroundColor: AppColors.textPrimary,
-        fixedSize: const Size(44, 44),
+    return TapBounce(
+      child: IconButton(
+        tooltip: tooltip,
+        icon: Icon(icon),
+        style: IconButton.styleFrom(
+          backgroundColor: AppColors.card,
+          foregroundColor: AppColors.textPrimary,
+          fixedSize: const Size(44, 44),
+        ),
+        onPressed: () => _apply(target),
       ),
-      onPressed: () => _apply(target),
     );
   }
 
   // One quick button. The current speed is teal.
   Widget _preset(double speed) {
     final selected = speed == _speed;
-    return TextButton(
-      style: TextButton.styleFrom(
-        backgroundColor: selected ? AppColors.primary : AppColors.card,
-        foregroundColor:
-            selected ? AppColors.background : AppColors.textPrimary,
-        minimumSize: const Size(0, 44),
-        padding: EdgeInsets.zero,
+    return TapBounce(
+      child: TextButton(
+        style: TextButton.styleFrom(
+          backgroundColor: selected ? AppColors.primary : AppColors.card,
+          foregroundColor:
+              selected ? AppColors.background : AppColors.textPrimary,
+          minimumSize: const Size(0, 44),
+          padding: EdgeInsets.zero,
+        ),
+        onPressed: () => _apply(speed),
+        child: Text('$speed'),
       ),
-      onPressed: () => _apply(speed),
-      child: Text('$speed'),
     );
   }
 }

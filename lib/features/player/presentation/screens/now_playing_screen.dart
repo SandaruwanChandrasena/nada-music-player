@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/tap_bounce.dart';
 import '../../../sleep_timer/presentation/widgets/sleep_timer_sheet.dart';
 import '../bloc/player_bloc.dart';
 import '../widgets/speed_button.dart';
@@ -28,11 +29,13 @@ class NowPlayingScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
               child: Row(
                 children: [
-                  IconButton(
-                    icon: const Icon(Icons.keyboard_arrow_down_rounded),
-                    iconSize: 32,
-                    color: AppColors.textPrimary,
-                    onPressed: () => Navigator.of(context).pop(),
+                  TapBounce(
+                    child: IconButton(
+                      icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                      iconSize: 32,
+                      color: AppColors.textPrimary,
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
                   ),
                   const Expanded(
                     child: Text(
@@ -139,10 +142,10 @@ class NowPlayingScreen extends StatelessWidget {
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceEvenly,
                                   children: [
-                                    VolumeButton(),
-                                    SpeedButton(),
+                                    TapBounce(child: VolumeButton()),
+                                    TapBounce(child: SpeedButton()),
                                     // Shows the stop time while one is set.
-                                    SleepTimerButton(),
+                                    TapBounce(child: SleepTimerButton()),
                                   ],
                                 ),
                                 const SizedBox(height: 16),
@@ -156,51 +159,67 @@ class NowPlayingScreen extends StatelessWidget {
                                       MainAxisAlignment.spaceBetween,
                                   children: [
                                     // Shuffle: teal when on, grey when off.
-                                    IconButton(
-                                      iconSize: 28,
-                                      color: state.isShuffleOn
-                                          ? AppColors.primary
-                                          : AppColors.textSecondary,
-                                      icon: const Icon(Icons.shuffle_rounded),
-                                      onPressed: () => context
-                                          .read<PlayerBloc>()
-                                          .add(const PlayerShuffleToggled()),
+                                    TapBounce(
+                                      buzz: true,
+                                      child: IconButton(
+                                        iconSize: 28,
+                                        color: state.isShuffleOn
+                                            ? AppColors.primary
+                                            : AppColors.textSecondary,
+                                        icon: const Icon(Icons.shuffle_rounded),
+                                        onPressed: () => context
+                                            .read<PlayerBloc>()
+                                            .add(const PlayerShuffleToggled()),
+                                      ),
                                     ),
-                                    IconButton(
-                                      iconSize: 32,
-                                      color: AppColors.textPrimary,
-                                      icon: const Icon(Icons.skip_previous_rounded),
-                                      onPressed: () => context
-                                          .read<PlayerBloc>()
-                                          .add(const PlayerPreviousRequested()),
+                                    TapBounce(
+                                      buzz: true,
+                                      child: IconButton(
+                                        iconSize: 32,
+                                        color: AppColors.textPrimary,
+                                        icon: const Icon(Icons.skip_previous_rounded),
+                                        onPressed: () => context
+                                            .read<PlayerBloc>()
+                                            .add(const PlayerPreviousRequested()),
+                                      ),
                                     ),
-                                    _PlayPauseButton(isPlaying: state.isPlaying),
-                                    IconButton(
-                                      iconSize: 32,
-                                      color: AppColors.textPrimary,
-                                      disabledColor: AppColors.textMuted,
-                                      icon: const Icon(Icons.skip_next_rounded),
-                                      // Grey and off on the last song.
-                                      onPressed: state.hasNext
-                                          ? () => context
-                                              .read<PlayerBloc>()
-                                              .add(const PlayerNextRequested())
-                                          : null,
+                                    TapBounce(
+                                      buzz: true,
+                                      child: _PlayPauseButton(isPlaying: state.isPlaying),
+                                    ),
+                                    TapBounce(
+                                      buzz: true,
+                                      enabled: state.hasNext,
+                                      child: IconButton(
+                                        iconSize: 32,
+                                        color: AppColors.textPrimary,
+                                        disabledColor: AppColors.textMuted,
+                                        icon: const Icon(Icons.skip_next_rounded),
+                                        // Grey and off on the last song.
+                                        onPressed: state.hasNext
+                                            ? () => context
+                                                .read<PlayerBloc>()
+                                                .add(const PlayerNextRequested())
+                                            : null,
+                                      ),
                                     ),
                                     // Repeat: grey = off, teal = all, teal "1" = one.
-                                    IconButton(
-                                      iconSize: 28,
-                                      color: state.repeatMode == PlayerRepeatMode.off
-                                          ? AppColors.textSecondary
-                                          : AppColors.primary,
-                                      icon: Icon(
-                                        state.repeatMode == PlayerRepeatMode.one
-                                            ? Icons.repeat_one_rounded
-                                            : Icons.repeat_rounded,
+                                    TapBounce(
+                                      buzz: true,
+                                      child: IconButton(
+                                        iconSize: 28,
+                                        color: state.repeatMode == PlayerRepeatMode.off
+                                            ? AppColors.textSecondary
+                                            : AppColors.primary,
+                                        icon: Icon(
+                                          state.repeatMode == PlayerRepeatMode.one
+                                              ? Icons.repeat_one_rounded
+                                              : Icons.repeat_rounded,
+                                        ),
+                                        onPressed: () => context
+                                            .read<PlayerBloc>()
+                                            .add(const PlayerRepeatToggled()),
                                       ),
-                                      onPressed: () => context
-                                          .read<PlayerBloc>()
-                                          .add(const PlayerRepeatToggled()),
                                     ),
                                   ],
                                 ),

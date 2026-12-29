@@ -1,11 +1,15 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/tap_bounce.dart';
 import '../../../library/presentation/bloc/library_bloc.dart';
 import '../../../library/presentation/bloc/library_event.dart';
 import '../../../library/presentation/bloc/library_state.dart';
+import '../bloc/animation_cubit.dart';
 import '../bloc/folder_filter_bloc.dart';
+import '../bloc/vibration_cubit.dart';
 import 'music_folders_screen.dart';
 
 // The Settings tab: the app card, "Library" rows and "About" rows.
@@ -19,6 +23,8 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     // watch = build again when the songs or the ticked folders change.
     final library = context.watch<LibraryBloc>().state;
+    final vibration = context.watch<VibrationCubit>().state;
+    final animations = context.watch<AnimationCubit>().state;
 
     return Scaffold(
       body: SafeArea(
@@ -65,6 +71,36 @@ class SettingsScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 24),
+            const _SectionName('Feel'),
+            _Group(
+              rows: [
+                _Row(
+                  icon: Icons.vibration_rounded,
+                  title: 'Vibration',
+                  subtitle: 'A short buzz when you tap buttons',
+                  trailing: Switch(
+                    value: vibration,
+                    activeTrackColor: AppColors.primary,
+                    onChanged: (_) => _toggleVibration(context),
+                  ),
+                  onTap: () => _toggleVibration(context),
+                ),
+                _Row(
+                  icon: Icons.animation_rounded,
+                  title: 'Animations',
+                  subtitle: 'Turn off if your phone is slow',
+                  trailing: Switch(
+                    value: animations,
+                    activeTrackColor: AppColors.primary,
+                    onChanged: (on) =>
+                        context.read<AnimationCubit>().setOn(on),
+                  ),
+                  onTap: () =>
+                      context.read<AnimationCubit>().setOn(!animations),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
             const _SectionName('About'),
             const _Group(
               rows: [
@@ -84,6 +120,14 @@ class SettingsScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  // Turns vibration on or off. Buzzes once when it is turned on.
+  void _toggleVibration(BuildContext context) {
+    final cubit = context.read<VibrationCubit>();
+    final on = !cubit.state;
+    cubit.setOn(on);
+    if (on) HapticFeedback.lightImpact();
   }
 
   // Text under "Music folders", like "3 of 4 selected".
@@ -216,41 +260,49 @@ class _Row extends StatelessWidget {
     required this.title,
     required this.subtitle,
     this.onTap,
+    this.trailing,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
   final VoidCallback? onTap;
+  // Shown on the right instead of the arrow, like a switch.
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      leading: CircleAvatar(
-        radius: 19,
-        backgroundColor: AppColors.primary.withValues(alpha: 0.18),
-        child: Icon(icon, size: 20, color: AppColors.glow),
-      ),
-      title: Text(
-        title,
-        style: const TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.w500,
-          color: AppColors.textPrimary,
+    return TapBounce(
+      enabled: onTap != null,
+      scale: 0.97,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        leading: CircleAvatar(
+          radius: 19,
+          backgroundColor: AppColors.primary.withValues(alpha: 0.18),
+          child: Icon(icon, size: 20, color: AppColors.glow),
         ),
+        title: Text(
+          title,
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w500,
+            color: AppColors.textPrimary,
+          ),
+        ),
+        subtitle: Text(
+          subtitle,
+          style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+        ),
+        trailing: trailing ??
+            (onTap == null
+                ? null
+                : const Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppColors.textSecondary,
+                  )),
+        onTap: onTap,
       ),
-      subtitle: Text(
-        subtitle,
-        style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
-      ),
-      trailing: onTap == null
-          ? null
-          : const Icon(
-              Icons.chevron_right_rounded,
-              color: AppColors.textSecondary,
-            ),
-      onTap: onTap,
     );
   }
 }

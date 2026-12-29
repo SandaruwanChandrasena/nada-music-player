@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/search/text_search.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/empty_message.dart';
+import '../../../../core/widgets/scroll_pop.dart';
+import '../../../../core/widgets/tap_bounce.dart';
 import '../../domain/entities/song.dart';
 import '../bloc/library_bloc.dart';
 import '../bloc/library_event.dart';
@@ -204,9 +206,12 @@ class _SongListState extends State<_SongList> {
               : ListView.builder(
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,
+                  // Build a row only when it comes on screen.
+                  scrollCacheExtent: popCacheExtent,
                   itemCount: shown.length,
-                  itemBuilder: (context, index) =>
-                      SongTile(song: shown[index], queue: shown),
+                  itemBuilder: (context, index) => ScrollPop(
+                    child: SongTile(song: shown[index], queue: shown),
+                  ),
                 ),
         ),
       ],
@@ -236,30 +241,38 @@ class PlayButtons extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: FilledButton.icon(
-              icon: const Icon(Icons.play_arrow_rounded),
-              label: const Text('Play all'),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: AppColors.background,
-                shape: const StadiumBorder(),
-                minimumSize: const Size.fromHeight(48),
+            child: TapBounce(
+              buzz: true,
+              scale: 0.94,
+              child: FilledButton.icon(
+                icon: const Icon(Icons.play_arrow_rounded),
+                label: const Text('Play all'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: AppColors.background,
+                  shape: const StadiumBorder(),
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                onPressed: () => _play(context),
               ),
-              onPressed: () => _play(context),
             ),
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: FilledButton.icon(
-              icon: const Icon(Icons.shuffle_rounded),
-              label: const Text('Shuffle'),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.card,
-                foregroundColor: AppColors.glow,
-                shape: const StadiumBorder(),
-                minimumSize: const Size.fromHeight(48),
+            child: TapBounce(
+              buzz: true,
+              scale: 0.94,
+              child: FilledButton.icon(
+                icon: const Icon(Icons.shuffle_rounded),
+                label: const Text('Shuffle'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.card,
+                  foregroundColor: AppColors.glow,
+                  shape: const StadiumBorder(),
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                onPressed: () => _play(context, shuffle: true),
               ),
-              onPressed: () => _play(context, shuffle: true),
             ),
           ),
         ],
@@ -286,71 +299,74 @@ class SongTile extends StatelessWidget {
       (PlayerBloc bloc) =>
           bloc.state.currentSong?.id == song.id && bloc.state.isPlaying,
     );
-    return InkWell(
-      onTap: () {
-        // Close the keyboard if the search bar is open.
-        FocusManager.instance.primaryFocus?.unfocus();
-        // Play the song (if it is new) and open the Now Playing screen.
-        context.read<PlayerBloc>().add(PlayerSongSelected(song, queue: queue));
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const NowPlayingScreen()),
-        );
-      },
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-        child: Row(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: AppColors.card,
-                borderRadius: BorderRadius.circular(12),
+    return TapBounce(
+      scale: 0.97,
+      child: InkWell(
+        onTap: () {
+          // Close the keyboard if the search bar is open.
+          FocusManager.instance.primaryFocus?.unfocus();
+          // Play the song (if it is new) and open the Now Playing screen.
+          context.read<PlayerBloc>().add(PlayerSongSelected(song, queue: queue));
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const NowPlayingScreen()),
+          );
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: AppColors.card,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  !isCurrent
+                      ? Icons.music_note_rounded
+                      : (isPlaying
+                          ? Icons.volume_up_rounded
+                          : Icons.pause_rounded),
+                  color: AppColors.primary,
+                ),
               ),
-              child: Icon(
-                !isCurrent
-                    ? Icons.music_note_rounded
-                    : (isPlaying
-                        ? Icons.volume_up_rounded
-                        : Icons.pause_rounded),
-                color: AppColors.primary,
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    song.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w500,
-                      color: isCurrent
-                          ? AppColors.primary
-                          : AppColors.textPrimary,
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      song.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w500,
+                        color: isCurrent
+                            ? AppColors.primary
+                            : AppColors.textPrimary,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    song.artist,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: AppColors.textSecondary,
+                    const SizedBox(height: 2),
+                    Text(
+                      song.artist,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppColors.textSecondary,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Text(
-              _formatTime(song.duration),
-              style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
-            ),
-          ],
+              const SizedBox(width: 12),
+              Text(
+                _formatTime(song.duration),
+                style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+              ),
+            ],
+          ),
         ),
       ),
     );

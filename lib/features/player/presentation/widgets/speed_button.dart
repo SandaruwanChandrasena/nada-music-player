@@ -4,11 +4,20 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../bloc/player_bloc.dart';
 
-// The speeds the user can pick.
-const _speeds = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
+// The slider and the - + buttons move between these two speeds.
+const _minSpeed = 0.5;
+const _maxSpeed = 2.0;
+const _step = 0.05;
 
-// 1.0 -> "1x", 1.25 -> "1.25x".
-String _label(double speed) =>
+// Quick buttons under the slider.
+const _presets = [0.75, 1.0, 1.25, 1.5, 2.0];
+
+// Keeps a speed on a clean 0.05 step and inside the range.
+double _clean(double speed) =>
+    (speed.clamp(_minSpeed, _maxSpeed) * 20).round() / 20;
+
+// Short text: 1.0 -> "1x", 1.25 -> "1.25x".
+String _shortLabel(double speed) =>
     speed == speed.roundToDouble() ? '${speed.toInt()}x' : '${speed}x';
 
 // Round speed button on Now Playing. Tap it to open the speed sheet.
@@ -24,7 +33,7 @@ class SpeedButton extends StatelessWidget {
         return IconButton(
           tooltip: 'Playback speed',
           icon: Text(
-            _label(speed),
+            _shortLabel(speed),
             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
           ),
           style: IconButton.styleFrom(
@@ -48,68 +57,115 @@ class SpeedButton extends StatelessWidget {
   }
 }
 
-// The sheet: six speeds, two in a row. The current one is teal.
-class _SpeedSheet extends StatelessWidget {
+// The sheet: big number, slider with - and +, then quick buttons.
+class _SpeedSheet extends StatefulWidget {
   const _SpeedSheet({required this.bloc});
 
   final PlayerBloc bloc;
 
   @override
+  State<_SpeedSheet> createState() => _SpeedSheetState();
+}
+
+class _SpeedSheetState extends State<_SpeedSheet> {
+  // The number shown in the sheet. It follows the finger while dragging.
+  late double _speed = widget.bloc.state.speed;
+
+  // Moves the number and the slider only. The song does not change yet.
+  void _preview(double speed) => setState(() => _speed = _clean(speed));
+
+  // Moves the sheet and changes the song speed.
+  void _apply(double speed) {
+    _preview(speed);
+    widget.bloc.add(PlayerSpeedChanged(_speed));
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final current = bloc.state.speed;
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
       child: Column(
         children: [
+          const Text(
+            'Playback speed',
+            style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '${_speed.toStringAsFixed(2)}x',
+            style: const TextStyle(
+              fontSize: 26,
+              fontWeight: FontWeight.w700,
+              color: AppColors.glow,
+            ),
+          ),
+          const SizedBox(height: 12),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Playback speed',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
+              _roundButton(Icons.remove, 'Slower', _speed - _step),
+              Expanded(
+                child: SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    activeTrackColor: AppColors.primary,
+                    inactiveTrackColor: AppColors.divider,
+                    thumbColor: AppColors.primary,
+                    tickMarkShape: SliderTickMarkShape.noTickMark,
+                  ),
+                  child: Slider(
+                    min: _minSpeed,
+                    max: _maxSpeed,
+                    divisions: ((_maxSpeed - _minSpeed) / _step).round(),
+                    value: _speed,
+                    onChanged: _preview,
+                    // Change the song only when the finger lifts.
+                    onChangeEnd: _apply,
+                  ),
                 ),
               ),
-              Text(
-                _label(current),
-                style: const TextStyle(color: AppColors.primary),
-              ),
+              _roundButton(Icons.add, 'Faster', _speed + _step),
             ],
           ),
           const SizedBox(height: 16),
-          for (var i = 0; i < _speeds.length; i += 2)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Row(
-                children: [
-                  Expanded(child: _choice(context, _speeds[i], current)),
-                  const SizedBox(width: 10),
-                  Expanded(child: _choice(context, _speeds[i + 1], current)),
-                ],
-              ),
-            ),
+          Row(
+            children: [
+              for (var i = 0; i < _presets.length; i++) ...[
+                if (i > 0) const SizedBox(width: 6),
+                Expanded(child: _preset(_presets[i])),
+              ],
+            ],
+          ),
         ],
       ),
     );
   }
 
-  // One speed button. Tap it to use the speed and close the sheet.
-  Widget _choice(BuildContext context, double speed, double current) {
-    final selected = speed == current;
+  // The - and + buttons.
+  Widget _roundButton(IconData icon, String tooltip, double target) {
+    return IconButton(
+      tooltip: tooltip,
+      icon: Icon(icon),
+      style: IconButton.styleFrom(
+        backgroundColor: AppColors.card,
+        foregroundColor: AppColors.textPrimary,
+        fixedSize: const Size(44, 44),
+      ),
+      onPressed: () => _apply(target),
+    );
+  }
+
+  // One quick button. The current speed is teal.
+  Widget _preset(double speed) {
+    final selected = speed == _speed;
     return TextButton(
       style: TextButton.styleFrom(
         backgroundColor: selected ? AppColors.primary : AppColors.card,
         foregroundColor:
             selected ? AppColors.background : AppColors.textPrimary,
-        minimumSize: const Size.fromHeight(48),
+        minimumSize: const Size(0, 44),
+        padding: EdgeInsets.zero,
       ),
-      onPressed: () {
-        bloc.add(PlayerSpeedChanged(speed));
-        Navigator.of(context).pop();
-      },
-      child: Text(_label(speed)),
+      onPressed: () => _apply(speed),
+      child: Text('$speed'),
     );
   }
 }

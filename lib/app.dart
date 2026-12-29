@@ -15,6 +15,7 @@ import 'features/shell/main_shell.dart';
 import 'features/player/presentation/bloc/player_bloc.dart';
 import 'features/settings/data/folder_filter_storage.dart';
 import 'features/settings/presentation/bloc/folder_filter_bloc.dart';
+import 'features/settings/presentation/bloc/vibration_cubit.dart';
 import 'features/sleep_timer/presentation/bloc/sleep_timer_cubit.dart';
 
 // How every list scrolls: it bounces at the top and at the bottom.
@@ -56,6 +57,8 @@ class NadaApp extends StatelessWidget {
           BlocProvider<LibraryBloc>(
             create: (context) => LibraryBloc(context.read<SongRepository>()),
           ),
+          // Vibration on or off. Loads the saved choice.
+          BlocProvider<VibrationCubit>(create: (_) => VibrationCubit()),
           // How song lists are sorted. Loads the saved choice.
           BlocProvider<SongSortCubit>(create: (_) => SongSortCubit()),
           // Plays the music. Lives as long as the app.

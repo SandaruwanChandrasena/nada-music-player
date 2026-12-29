@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/tap_bounce.dart';
 import '../bloc/player_bloc.dart';
 import '../screens/now_playing_screen.dart';
 
@@ -86,28 +87,38 @@ class MiniPlayer extends StatelessWidget {
                         ],
                       ),
                     ),
-                    IconButton(
-                      tooltip: 'Previous',
-                      visualDensity: VisualDensity.compact,
-                      color: AppColors.textPrimary,
-                      icon: const Icon(Icons.skip_previous_rounded),
-                      onPressed: () => context
-                          .read<PlayerBloc>()
-                          .add(const PlayerPreviousRequested()),
+                    TapBounce(
+                      buzz: true,
+                      child: IconButton(
+                        tooltip: 'Previous',
+                        visualDensity: VisualDensity.compact,
+                        color: AppColors.textPrimary,
+                        icon: const Icon(Icons.skip_previous_rounded),
+                        onPressed: () => context
+                            .read<PlayerBloc>()
+                            .add(const PlayerPreviousRequested()),
+                      ),
                     ),
-                    _PlayRing(isPlaying: state.isPlaying),
-                    IconButton(
-                      tooltip: 'Next',
-                      visualDensity: VisualDensity.compact,
-                      color: AppColors.textPrimary,
-                      disabledColor: AppColors.textMuted,
-                      icon: const Icon(Icons.skip_next_rounded),
-                      // Grey and off on the last song.
-                      onPressed: state.hasNext
-                          ? () => context
-                              .read<PlayerBloc>()
-                              .add(const PlayerNextRequested())
-                          : null,
+                    TapBounce(
+                      buzz: true,
+                      child: _PlayRing(isPlaying: state.isPlaying),
+                    ),
+                    TapBounce(
+                      buzz: true,
+                      enabled: state.hasNext,
+                      child: IconButton(
+                        tooltip: 'Next',
+                        visualDensity: VisualDensity.compact,
+                        color: AppColors.textPrimary,
+                        disabledColor: AppColors.textMuted,
+                        icon: const Icon(Icons.skip_next_rounded),
+                        // Grey and off on the last song.
+                        onPressed: state.hasNext
+                            ? () => context
+                                .read<PlayerBloc>()
+                                .add(const PlayerNextRequested())
+                            : null,
+                      ),
                     ),
                   ],
                 ),

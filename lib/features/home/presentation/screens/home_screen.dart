@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/empty_message.dart';
+import '../../../../core/widgets/tap_bounce.dart';
 import '../../../library/domain/entities/song.dart';
 import '../../../library/presentation/bloc/library_bloc.dart';
 import '../../../library/presentation/bloc/library_event.dart';
@@ -150,34 +151,42 @@ class _LibraryCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: FilledButton.icon(
-                  icon: const Icon(Icons.play_arrow_rounded),
-                  label: const Text('Play all'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: AppColors.background,
-                    shape: const StadiumBorder(),
-                    minimumSize: const Size.fromHeight(48),
+                child: TapBounce(
+                  buzz: true,
+                  scale: 0.94,
+                  child: FilledButton.icon(
+                    icon: const Icon(Icons.play_arrow_rounded),
+                    label: const Text('Play all'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: AppColors.background,
+                      shape: const StadiumBorder(),
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                    onPressed: () => context
+                        .read<PlayerBloc>()
+                        .add(PlayerQueueStarted(songs)),
                   ),
-                  onPressed: () => context
-                      .read<PlayerBloc>()
-                      .add(PlayerQueueStarted(songs)),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: FilledButton.icon(
-                  icon: const Icon(Icons.shuffle_rounded),
-                  label: const Text('Shuffle'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.background,
-                    foregroundColor: AppColors.glow,
-                    shape: const StadiumBorder(),
-                    minimumSize: const Size.fromHeight(48),
+                child: TapBounce(
+                  buzz: true,
+                  scale: 0.94,
+                  child: FilledButton.icon(
+                    icon: const Icon(Icons.shuffle_rounded),
+                    label: const Text('Shuffle'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.background,
+                      foregroundColor: AppColors.glow,
+                      shape: const StadiumBorder(),
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                    onPressed: () => context
+                        .read<PlayerBloc>()
+                        .add(PlayerQueueStarted(songs, shuffle: true)),
                   ),
-                  onPressed: () => context
-                      .read<PlayerBloc>()
-                      .add(PlayerQueueStarted(songs, shuffle: true)),
                 ),
               ),
             ],
@@ -288,48 +297,51 @@ class _AlbumCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: 112,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () {
-          context.read<PlayerBloc>().add(PlayerQueueStarted(songs));
-          Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const NowPlayingScreen()),
-          );
-        },
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 112,
-              height: 112,
-              decoration: BoxDecoration(
-                gradient: AppColors.artworkFallbackGradient,
-                borderRadius: BorderRadius.circular(16),
+      child: TapBounce(
+        scale: 0.95,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () {
+            context.read<PlayerBloc>().add(PlayerQueueStarted(songs));
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const NowPlayingScreen()),
+            );
+          },
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 112,
+                height: 112,
+                decoration: BoxDecoration(
+                  gradient: AppColors.artworkFallbackGradient,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: const Icon(
+                  Icons.album_rounded,
+                  size: 40,
+                  color: AppColors.glow,
+                ),
               ),
-              child: const Icon(
-                Icons.album_rounded,
-                size: 40,
-                color: AppColors.glow,
+              const SizedBox(height: 6),
+              Text(
+                songs.first.album,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.textPrimary,
+                ),
               ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              songs.first.album,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontWeight: FontWeight.w500,
-                color: AppColors.textPrimary,
+              Text(
+                songs.length == 1 ? '1 song' : '${songs.length} songs',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textSecondary,
+                ),
               ),
-            ),
-            Text(
-              songs.length == 1 ? '1 song' : '${songs.length} songs',
-              style: const TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -393,58 +405,61 @@ class _QuickPickTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
-      onTap: () {
-        context.read<PlayerBloc>().add(PlayerSongSelected(song, queue: queue));
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const NowPlayingScreen()),
-        );
-      },
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: AppColors.card,
-                borderRadius: BorderRadius.circular(12),
+    return TapBounce(
+      scale: 0.97,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () {
+          context.read<PlayerBloc>().add(PlayerSongSelected(song, queue: queue));
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const NowPlayingScreen()),
+          );
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: AppColors.card,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.music_note_rounded,
+                  color: AppColors.primary,
+                ),
               ),
-              child: const Icon(
-                Icons.music_note_rounded,
-                color: AppColors.primary,
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    song.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.textPrimary,
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      song.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.textPrimary,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    song.artist,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: AppColors.textSecondary,
+                    const SizedBox(height: 2),
+                    Text(
+                      song.artist,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppColors.textSecondary,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -1,5 +1,6 @@
 package com.sandaruwan.musicplayer
 
+import android.content.Intent
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -11,6 +12,7 @@ import java.util.concurrent.Executors
  *
  * Dart calls the method "getSongs" on the channel below.
  * Kotlin reads the songs and sends the list back.
+ * "shareText" opens Android's share list.
  */
 class MainActivity : AudioServiceActivity() {
 
@@ -42,6 +44,15 @@ class MainActivity : AudioServiceActivity() {
                                 result.error("READ_FAILED", e.message, null)
                             }
                         }
+                    }
+
+                    "shareText" -> {
+                        val send = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, call.argument<String>("text"))
+                        }
+                        startActivity(Intent.createChooser(send, "Share song"))
+                        result.success(null)
                     }
 
                     else -> result.notImplemented()

@@ -11,6 +11,7 @@ import '../bloc/library_bloc.dart';
 import '../bloc/library_event.dart';
 import '../bloc/library_state.dart';
 import '../bloc/song_sort_cubit.dart';
+import '../widgets/song_details_sheet.dart';
 import '../widgets/sort_button.dart';
 import '../../../player/presentation/bloc/player_bloc.dart';
 import '../../../player/presentation/screens/now_playing_screen.dart';
@@ -310,6 +311,11 @@ class SongTile extends StatelessWidget {
           Navigator.of(context).push(
             MaterialPageRoute<void>(builder: (_) => const NowPlayingScreen()),
           );
+        },
+        // Press and hold: song details and share.
+        onLongPress: () {
+          FocusManager.instance.primaryFocus?.unfocus();
+          showSongDetails(context, song);
         },
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
